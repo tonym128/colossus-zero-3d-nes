@@ -1,0 +1,12 @@
+# Build output (run `make`; needs ../colossus_zero alongside for the 2D art)
+*.o
+*.nes
+*.map
+*.dbg
+*.lbl
+gen/
+
+# Emulator save RAM, test screenshots, caches
+*.ram
+tests/shots/
+__pycache__/
