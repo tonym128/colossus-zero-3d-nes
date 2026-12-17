@@ -3,6 +3,8 @@
 A 9-boss NES game for the MMC5 mapper, in ca65 assembly, with a pre-rendered 3D overworld
 you can rotate through 360 degrees.
 
+**[Trailer, screenshots and download](https://tonym128.github.io/colossus-zero-3d-nes/)**
+
 ## Build
 
 Needs `make`, `gcc` with OpenMP, [cc65](https://cc65.github.io/) (`ca65`, `ld65`) and
@@ -19,3 +21,4 @@ The Mesen core is expected at `/usr/lib/libretro/mesen_libretro.so`.
 - `src/` - 6502 assembly: engine, overworld, enemies, cinematics and one file per boss
 - `tools/` - generators for the 3D views, sprites, 2D art and music (output goes to `gen/`)
 - `tests/` - automated playthrough checks
+- `docs/` - the game's website (GitHub Pages)

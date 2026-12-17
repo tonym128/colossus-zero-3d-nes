@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colossus Zero 3D: nine bosses, nine genres, one NES ROM</title>
+<meta name="description" content="A new NES action game with a 3D overworld you can spin through 360 degrees and nine boss fights in nine different genres. Free ROM download.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Colossus Zero 3D">
+<meta property="og:description" content="Nine bosses. Nine genres. One NES ROM. Free download.">
+<meta property="og:url" content="https://tonym128.github.io/colossus-zero-3d-nes/">
+<meta property="og:image" content="https://tonym128.github.io/colossus-zero-3d-nes/img/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/colossus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero">
+  <canvas class="world hero-world" id="hero" width="256" height="200" data-sheet="ashen-hub"></canvas>
+  <div class="hero-copy">
+    <h1><img src="img/logo.webp" width="221" height="136" alt="Colossus Zero 3D"></h1>
+    <p class="tagline">Nine bosses.<br>Nine genres.<br>One NES ROM.</p>
+    <p class="lede">Drop from orbit in a war machine. Walk a 3D world you can spin with your thumb. Break eight seals, then find out what they were holding shut.</p>
+    <p class="actions">
+      <a class="btn" href="https://github.com/tonym128/colossus-zero-3d-nes/releases/latest/download/colossus_zero_3d.nes">Download the ROM</a>
+      <a class="btn ghost" href="#trailer">Watch the trailer</a>
+    </p>
+    <p class="small">Free, 2 MB. Plays in Mesen.</p>
+  </div>
+  <p class="hint"><span>Drag to rotate</span> <button type="button" id="spin" aria-pressed="true">Stop spin</button></p>
+</header>
+
+<main id="main">
+
+<section id="trailer" class="wrap">
+  <h2>67 seconds of <span class="nb">8-bit</span> violence</h2>
+  <video class="screen" controls playsinline preload="none" poster="img/shot-duel.webp" width="1024" height="960" src="video/trailer.mp4"></video>
+  <p class="small">Every frame and every note comes from the game running on an emulated NES. An automated player is at the controls.</p>
+</section>
+
+<section id="story" class="wrap">
+  <h2>The world went quiet</h2>
+  <div class="acts">
+    <figure>
+      <img src="img/act1.webp" width="248" height="119" loading="lazy" alt="Three colossal pillars, half statue and half beast, under a crescent moon">
+      <figcaption><h3>The Eight Pillars</h3><p>Eight colossal pillars kept Vespera alive. Half beast, half machine, they were its guardians.</p></figcaption>
+    </figure>
+    <figure>
+      <img src="img/act2.webp" width="248" height="119" loading="lazy" alt="A falling spear of light above three glaring eyes">
+      <figcaption><h3>The Null Signal</h3><p>Then the warlord Zorath-IX struck. His signal got inside the guardians and turned every one of them into a monster.</p></figcaption>
+    </figure>
+    <figure>
+      <img src="img/act3.webp" width="248" height="119" loading="lazy" alt="The blue mech Aegis beside its pilot, Kael">
+      <figcaption><h3>The Last Ranger</h3><p>That leaves Kael, the last ranger, and Aegis, the strider that still answers when called. Eight seals. One warlord.</p></figcaption>
+    </figure>
+  </div>
+  <blockquote>“Time to wake this world up.”</blockquote>
+  <details>
+    <summary>Read the recovered logs <span>(story spoilers)</span></summary>
+    <ol class="logs">
+      <li><b>Log 01</b> Ferro-Maw was not attacking. It was guarding.</li>
+      <li><b>Log 02</b> The aqueduct sealed a poison beneath the hub.</li>
+      <li><b>Log 03</b> Monolith-K built walls to bury the crown.</li>
+      <li><b>Log 04</b> The queen wove a shield against the signal.</li>
+      <li><b>Log 07</b> When all eight fall, the Unmaker wakes in the hub.</li>
+    </ol>
+    <p>You are breaking the locks. Keep going anyway.</p>
+  </details>
+</section>
+
+<section id="world" class="wrap">
+  <h2>Spin the whole planet</h2>
+  <p class="intro">Nine connected biomes, each one viewable from 24 angles. These are the real in-game views. Pick a place and drag it.</p>
+  <div class="atlas">
+    <div class="atlas-view">
+      <canvas class="world" id="atlas" width="256" height="200" data-sheet="sporewood"></canvas>
+    </div>
+    <div class="atlas-side">
+      <div class="map" id="map" role="group" aria-label="Choose a biome"></div>
+      <div id="biome" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="foes" class="wrap split">
+  <video class="screen loop" muted loop playsinline preload="none" poster="img/enemies-poster.webp" width="512" height="480" src="video/enemies.mp4" aria-label="Enemies spot the mech, flash, and attack"></video>
+  <div>
+    <h2>They see you</h2>
+    <p>Eighteen machines roam Vespera, two native to each biome. They patrol. They stop and look around. Step into range and they flash, and then they come for you.</p>
+    <p>They wander between biomes, so a hound from the hub can turn up in the dunes. Run for the pass and one might follow you through.</p>
+    <p>Kill one and it stays dead for the rest of your quest.</p>
+  </div>
+</section>
+
+<section id="bosses" class="wrap">
+  <h2 class="pink">Boss select</h2>
+  <p class="intro">Every boss rewrites the rules. You beat the first one by shooting it, the second by plumbing. All nine are on the title menu from the start, so you can skip straight to the fight.</p>
+  <div class="select">
+    <ul id="bosslist" aria-label="Choose a boss"></ul>
+    <video class="screen loop" id="bossvid" muted loop playsinline preload="none" width="512" height="480"></video>
+    <div id="bosstext" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="shots" class="wrap">
+  <h2>Straight off the screen</h2>
+  <div class="shots">
+    <button type="button"><img src="img/shot-drop.webp" width="256" height="240" loading="lazy" alt="Aegis descends on boosters while the world turns below"><span>The opening: a 720° orbital drop</span></button>
+    <button type="button"><img src="img/shot-blackhole.webp" width="256" height="240" loading="lazy" alt="Two ships circle a purple black hole"><span>Round three against Archon Kraal</span></button>
+    <button type="button"><img src="img/shot-quarry.webp" width="256" height="240" loading="lazy" alt="Kael shoots the glowing tail of a segmented quarry wyrm"><span>Ferro-Maw loses its tail</span></button>
+    <button type="button"><img src="img/shot-alert.webp" width="256" height="240" loading="lazy" alt="Aegis opens fire on an attacking hound in the Ashen Hub"><span>A hound picks the wrong mech</span></button>
+    <button type="button"><img src="img/shot-pop.webp" width="256" height="240" loading="lazy" alt="Crystal orbs packed under the stone crown of Monolith-K"><span>Popping Monolith-K’s crown</span></button>
+    <button type="button"><img src="img/shot-belly.webp" width="256" height="240" loading="lazy" alt="Kael fires upward inside the red belly of Leviathan-07"><span>Inside Leviathan-07</span></button>
+  </div>
+</section>
+
+<section id="sound" class="wrap split">
+  <div>
+    <h2>Ten tracks, no mercy</h2>
+    <p>Orchestral march, acid techno, skate punk, trance, speed metal, all on the NES sound chip. The boss fights get the loud ones.</p>
+    <p class="small">Recorded from the game’s own Sound Test.</p>
+  </div>
+  <ol id="tracks" class="tracks"></ol>
+</section>
+
+<section id="tech" class="wrap">
+  <h2>How is this on a NES?</h2>
+  <div class="split top">
+    <div>
+      <p>The NES can’t draw 3D. So the hard part happens before the cartridge boots: every biome is modelled as a real 3D scene and rendered from 24 directions, then cut into 8×8 tiles the console can show.</p>
+      <p>That makes 216 views built from 54,272 background tiles. The MMC5, the most capable mapper Nintendo put in a cartridge, lets every tile pick its own graphics bank and palette, and the game streams in the next view as you turn.</p>
+      <p>The rest is over 20,000 lines of 6502 assembly in a 2 MB ROM: half code and maps, half graphics.</p>
+      <p><a href="https://github.com/tonym128/colossus-zero-3d-nes">Read the source on GitHub</a></p>
+    </div>
+    <figure>
+      <img class="px" src="img/world/iron-bastion.webp" width="1536" height="800" loading="lazy" alt="All 24 rendered angles of Iron Bastion laid out in a grid">
+      <figcaption class="small">One biome, all 24 angles. The game holds nine sets of these.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="play" class="wrap split top">
+  <div>
+    <h2>Get in the mech</h2>
+    <ol class="steps">
+      <li><a href="https://github.com/tonym128/colossus-zero-3d-nes/releases/latest/download/colossus_zero_3d.nes">Download the ROM</a>.</li>
+      <li>Get <a href="https://www.mesen.ca/">Mesen</a>, a free and accurate NES emulator.</li>
+      <li>Open the ROM and pick New Quest.</li>
+    </ol>
+    <p><a class="btn" href="https://github.com/tonym128/colossus-zero-3d-nes/releases/latest/download/colossus_zero_3d.nes">Download the ROM</a></p>
+    <p class="small">So far it has only been tested with Mesen. Other emulators need full MMC5 support, including ExGrafix. It hasn’t been tried on a real console yet. If you do, <a href="https://github.com/tonym128/colossus-zero-3d-nes/issues">tell us what happened</a>.</p>
+  </div>
+  <table>
+    <caption>Overworld controls</caption>
+    <tr><th scope="row">D-pad</th><td>Walk</td></tr>
+    <tr><th scope="row">A</th><td>Jump</td></tr>
+    <tr><th scope="row">B</th><td>Fire</td></tr>
+    <tr><th scope="row">Select</th><td>Climb in or out of the mech</td></tr>
+    <tr><th scope="row">Select + ◀ ▶</th><td>Spin the camera</td></tr>
+    <tr><th scope="row">Select + ▲</th><td>Free camera on or off</td></tr>
+    <tr><th scope="row">Select + ▼</th><td>Snap the camera behind you</td></tr>
+    <tr><th scope="row">Start</th><td>Compass</td></tr>
+    <tr><th scope="row">Pink door</th><td>Boss. Go in on foot.</td></tr>
+  </table>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <p>Colossus Zero 3D is an independent homebrew game. It is not affiliated with or endorsed by Nintendo.</p>
+  <p><a href="https://github.com/tonym128/colossus-zero-3d-nes">Source</a> <a href="https://github.com/tonym128/colossus-zero-3d-nes/releases">All releases</a></p>
+</footer>
+
+<dialog id="zoom"><form method="dialog"><button aria-label="Close screenshot"><img alt=""><span></span></button></form></dialog>
+<noscript><style>.hint,.atlas,.select,.tracks{display:none}</style></noscript>
+<script src="site.js"></script>
+</body>
+</html>
