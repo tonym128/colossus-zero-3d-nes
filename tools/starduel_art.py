@@ -15,6 +15,7 @@ SS = 16                       # supersampling per pixel
 # World geometry (shared with boss8_starduel.s through the .inc)
 WORLD_TOP, WORLD_H = 40, 192
 PLANET_X, PLANET_Y = 128, 136
+PLANET_R = 20.5               # ocean and lava worlds; sd_ship_rp / sd_bul_rp in boss8_starduel.s match it
 
 
 # ---------------------------------------------------------------- helpers
@@ -206,11 +207,12 @@ def planet_grid(kind):
                     fade = 1 if r < 24 else 1 - (r - 24) / 9
                     g[y][x] = 1 + int(phase) if fade > th else 0
                 continue
-            if r > 30.5:
+            if r > PLANET_R:
                 continue
-            z = math.sqrt(max(0, 1 - (r / 30.5) ** 2))
-            lum = (-dx / 30.5 * .55 - dy / 30.5 * .55 + z * .63)
+            z = math.sqrt(max(0, 1 - (r / PLANET_R) ** 2))
+            lum = (-dx / PLANET_R * .55 - dy / PLANET_R * .55 + z * .63)
             s = 1 / (.45 + .55 * z)
+            s *= 30.5 / PLANET_R                       # same features on a smaller disc
             n = nz(dx * s, dy * s)
             if kind == "ocean":
                 if lum < .02:
@@ -219,7 +221,7 @@ def planet_grid(kind):
                     c = 2 if lum > .25 or lum > th * .3 else 1
                 else:
                     c = 1
-                if abs(math.sin(dy * .21 + n * 2.2)) > .965 and lum > .3 and n < .5:
+                if abs(math.sin(dy * 6.4 / PLANET_R + n * 2.2)) > .965 and lum > .3 and n < .5:
                     c = 3
                 if lum > .9 and th > .55:
                     c = 3
@@ -233,7 +235,7 @@ def planet_grid(kind):
                     c = 1 if lum > .12 + th * .5 else 0
                 if lum < -.25 and crack >= .07:
                     c = 0 if crack >= .13 else 1
-            if c == 0 and r > 29.4:
+            if c == 0 and r > PLANET_R - 1.1:
                 c = 1
             g[y][x] = c
     return g
@@ -281,7 +283,7 @@ def build_arena(idx, kind):
             uniq[t] = BG_BASE + len(tiles)
             tiles.append(t)
         r, c = 13 + i // 8, 12 + i % 8
-        if t != bytes(16) or 1 <= i // 8 <= 6:
+        if t != bytes(16) or (kind == "hole" and 1 <= i // 8 <= 6):
             nt[r][c] = uniq[t]
 
     def text(r, c, s):

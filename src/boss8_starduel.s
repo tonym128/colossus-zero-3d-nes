@@ -179,6 +179,7 @@ b8_init:
     lda #$00
     sta sd_pwins
     sta sd_ewins
+    sta sd_oamst            ; must stay a multiple of 4 (this byte was mech_z)
     sta boss_phase          ; round index 0..2
     lda #SONG_SPEEDMETAL
     jsr call_audio_play_song
@@ -800,12 +801,16 @@ sd_enemy:
     lda #PLANET_Y
     sta v_y1
     jsr sd_vec
+    ldy boss_phase
     lda v_dist
-    cmp #76
+    cmp sd_e_veer,y
     bcs @turn
     jsr sd_vec_ang
-    ldx v_dist
-    cpx #52
+    sta s_t
+    ldy boss_phase
+    lda v_dist
+    cmp sd_e_deep,y
+    lda s_t                 ; carry survives
     bcs @skirt
     eor #$08                ; too deep: burn straight out
     sta s_a
@@ -3100,10 +3105,12 @@ sd_e_msl:    .byte 190, 150, 120
 sd_e_dashcd: .byte 200, 160, 120
 sd_e_acc:    .byte 9, 8, 7
 sd_e_shld:   .byte 70, 80, 90
-sd_bul_rp:   .byte 31, 31, 12
+sd_e_veer:   .byte 66, 66, 76      ; Kraal starts steering round the planet / hole
+sd_e_deep:   .byte 42, 42, 52      ; ...and burns straight out of it
+sd_bul_rp:   .byte 21, 21, 12
 
 ; Per ship: touching planet / hole / moon
-sd_ship_rp:  .byte 36, 43
+sd_ship_rp:  .byte 26, 33
 sd_ship_rh:  .byte 14, 20
 sd_ship_rm:  .byte 13, 21
 sd_moon_dmg: .byte 1, 0

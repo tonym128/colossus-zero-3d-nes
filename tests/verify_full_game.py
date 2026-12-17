@@ -509,6 +509,42 @@ def verify_star_duel():
             r.step(1)
         r.step(8)
 
+    with open("gen/starduel_tables.inc") as f:
+        tile = {k: int(v, 16) for k, v in re.findall(r"^(T_\w+) = \$(\w+)", f.read(), re.M)}
+
+    def check_drawn(r, what):
+        """Kraal's 16 sprites sit on Kraal, and every shot Kael has in flight is on screen."""
+        start(r)
+        ship(r, 0, 40, 60, 4); ship(r, 1, 210, 200, 12)
+        r.hold(["B"]); r.step(8); r.hold([])
+        oam = [tuple(r.ram("oam_buf", i * 4 + k) for k in range(4)) for i in range(64)]
+        ex, ey = (r.ram("ow_zp_base", int(zp[v]) + 1) for v in ("sh_x", "sh_y"))
+        hull = [s for s in oam if tile["T_ENEMY"] <= s[1] < tile["T_ENEMY"] + 80 and s[0] < 240]
+        near = [s for s in hull if abs(s[3] + 4 - ex) <= 18 and abs(s[0] + 4 - ey) <= 18]
+        assert len(near) == len(hull) == 16, f"{what}: {len(near)} of Kraal's 16 sprites in place ({len(hull)} drawn)"
+        shots = [i for i in range(7) if r.ram("arena_grid", i)]
+        assert shots, f"{what}: Kael did not fire"
+        for i in shots:
+            bx, by = r.ram("arena_grid", 19 * 3 + i), r.ram("arena_grid", 19 * 5 + i)
+            assert any(abs(s[3] + 4 - bx) <= 5 and abs(s[0] + 4 - by) <= 5 and tile["T_BOLT"] <= s[1] < tile["T_BOLT"] + 5
+                       for s in oam), f"{what}: shot at {bx, by} is invisible"
+
+    r = open_boss_select()
+    for _ in range(7):
+        r.tap("DOWN", 3, 4)
+    r.tap("A", 3, 30); r.tap("A", 3, 30)
+    check_drawn(r, "From Boss Select")
+    r.close()
+    for z in range(4):              # the byte Star Duel borrows for its sprite cursor
+        r = new_quest()
+        go_to_room(r, 7)
+        enter_vault(r, 7)
+        r.set_ram("mech_z", 164 + z)
+        r.tap("A", 3, 30)
+        check_drawn(r, f"From the overworld (mech_z {164 + z})")
+        r.close()
+    print("[PASS] Kraal and Kael's shots are drawn in place from Boss Select and the overworld")
+
     keep = ["ow_room", "mech_room", "mech_x", "mech_y", "mech_dir", "cam_yaw"]
     for room, result in ((7, [False, False]), (7, [True, False, True])):
         r = new_quest()
