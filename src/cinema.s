@@ -18,47 +18,56 @@ panel_bank_tbl:
     .byte BANK_MANGA4, BANK_MANGA4, BANK_MANGA4
     .byte BANK_MANGA5, BANK_MANGA5, BANK_MANGA5
     .byte BANK_MANGA6, BANK_MANGA6, BANK_MANGA6
+    .res 8, BANK_MANGA1     ; victories, panels 15..22
+PANEL_VICTORY = 15
+.include "gen/victory_pages.inc"
 
 panel_pal_lo:
     .byte <panel_intro1_pal, <panel_intro2_pal, <panel_intro3_pal, <panel_title_pal
-    .byte <panel_vs_ferromaw_pal, <panel_win_ferromaw_pal
+    .byte <panel_vs_ferromaw_pal, <panel_victory1_pal
     .byte <panel_vs_hydrolith_pal, <panel_vs_monolithk_pal, <panel_vs_chitinveil_pal
     .byte <panel_vs_vexosiris_pal, <panel_vs_solaris_pal, <panel_vs_leviathan_pal
     .byte <panel_vs_kraal_pal, <panel_vs_zorath_pal, <panel_ending_pal
+    .byte <panel_victory1_pal, <panel_victory2_pal, <panel_victory3_pal, <panel_victory4_pal, <panel_victory5_pal, <panel_victory6_pal, <panel_victory7_pal, <panel_victory8_pal
 panel_pal_hi:
     .byte >panel_intro1_pal, >panel_intro2_pal, >panel_intro3_pal, >panel_title_pal
-    .byte >panel_vs_ferromaw_pal, >panel_win_ferromaw_pal
+    .byte >panel_vs_ferromaw_pal, >panel_victory1_pal
     .byte >panel_vs_hydrolith_pal, >panel_vs_monolithk_pal, >panel_vs_chitinveil_pal
     .byte >panel_vs_vexosiris_pal, >panel_vs_solaris_pal, >panel_vs_leviathan_pal
     .byte >panel_vs_kraal_pal, >panel_vs_zorath_pal, >panel_ending_pal
+    .byte >panel_victory1_pal, >panel_victory2_pal, >panel_victory3_pal, >panel_victory4_pal, >panel_victory5_pal, >panel_victory6_pal, >panel_victory7_pal, >panel_victory8_pal
 
 panel_attr_lo:
     .byte <panel_intro1_attr, <panel_intro2_attr, <panel_intro3_attr, <panel_title_attr
-    .byte <panel_vs_ferromaw_attr, <panel_win_ferromaw_attr
+    .byte <panel_vs_ferromaw_attr, <panel_victory1_attr
     .byte <panel_vs_hydrolith_attr, <panel_vs_monolithk_attr, <panel_vs_chitinveil_attr
     .byte <panel_vs_vexosiris_attr, <panel_vs_solaris_attr, <panel_vs_leviathan_attr
     .byte <panel_vs_kraal_attr, <panel_vs_zorath_attr, <panel_ending_attr
+    .byte <panel_victory1_attr, <panel_victory2_attr, <panel_victory3_attr, <panel_victory4_attr, <panel_victory5_attr, <panel_victory6_attr, <panel_victory7_attr, <panel_victory8_attr
 panel_attr_hi:
     .byte >panel_intro1_attr, >panel_intro2_attr, >panel_intro3_attr, >panel_title_attr
-    .byte >panel_vs_ferromaw_attr, >panel_win_ferromaw_attr
+    .byte >panel_vs_ferromaw_attr, >panel_victory1_attr
     .byte >panel_vs_hydrolith_attr, >panel_vs_monolithk_attr, >panel_vs_chitinveil_attr
     .byte >panel_vs_vexosiris_attr, >panel_vs_solaris_attr, >panel_vs_leviathan_attr
     .byte >panel_vs_kraal_attr, >panel_vs_zorath_attr, >panel_ending_attr
+    .byte >panel_victory1_attr, >panel_victory2_attr, >panel_victory3_attr, >panel_victory4_attr, >panel_victory5_attr, >panel_victory6_attr, >panel_victory7_attr, >panel_victory8_attr
 
 ; (Panel CHR tiles live directly in MMC5 CHR-ROM Quarter 3: banks 4 + panel_id*4!)
 
 panel_nt_lo:
     .byte <panel_intro1_nt_rle, <panel_intro2_nt_rle, <panel_intro3_nt_rle, <panel_title_nt_rle
-    .byte <panel_vs_ferromaw_nt_rle, <panel_win_ferromaw_nt_rle
+    .byte <panel_vs_ferromaw_nt_rle, <panel_victory1_nt_rle
     .byte <panel_vs_hydrolith_nt_rle, <panel_vs_monolithk_nt_rle, <panel_vs_chitinveil_nt_rle
     .byte <panel_vs_vexosiris_nt_rle, <panel_vs_solaris_nt_rle, <panel_vs_leviathan_nt_rle
     .byte <panel_vs_kraal_nt_rle, <panel_vs_zorath_nt_rle, <panel_ending_nt_rle
+    .byte <panel_victory1_nt_rle, <panel_victory2_nt_rle, <panel_victory3_nt_rle, <panel_victory4_nt_rle, <panel_victory5_nt_rle, <panel_victory6_nt_rle, <panel_victory7_nt_rle, <panel_victory8_nt_rle
 panel_nt_hi:
     .byte >panel_intro1_nt_rle, >panel_intro2_nt_rle, >panel_intro3_nt_rle, >panel_title_nt_rle
-    .byte >panel_vs_ferromaw_nt_rle, >panel_win_ferromaw_nt_rle
+    .byte >panel_vs_ferromaw_nt_rle, >panel_victory1_nt_rle
     .byte >panel_vs_hydrolith_nt_rle, >panel_vs_monolithk_nt_rle, >panel_vs_chitinveil_nt_rle
     .byte >panel_vs_vexosiris_nt_rle, >panel_vs_solaris_nt_rle, >panel_vs_leviathan_nt_rle
     .byte >panel_vs_kraal_nt_rle, >panel_vs_zorath_nt_rle, >panel_ending_nt_rle
+    .byte >panel_victory1_nt_rle, >panel_victory2_nt_rle, >panel_victory3_nt_rle, >panel_victory4_nt_rle, >panel_victory5_nt_rle, >panel_victory6_nt_rle, >panel_victory7_nt_rle, >panel_victory8_nt_rle
 
 ; Boss ID (1..9) -> Manga Panel ID & Boss Music Track
 boss_vs_panel_tbl: .byte 4, 6, 7, 8, 9, 10, 11, 12, 13
@@ -98,12 +107,12 @@ s_vh9: .byte "FINAL BOSS // ZORATH-IX!", 0
 s_vd1: .byte "QUARRY WYRM! ARMORED HEAD!", $0A, "SHATTER TAIL, DROP CRATES,", $0A, "THEN FINISH ITS DRILL HEAD!", 0
 s_vd2: .byte "SUNKEN CONDUIT! SHELL SOLID!", $0A, "ROTATE STEAM PIPES [B] TO", $0A, "BLAST ITS GILLS OPEN!", 0
 s_vd3: .byte "VOLCANIC KILN! PRISM ORBS!", $0A, "AIM & MATCH 3+ CRYSTAL ORBS", $0A, "TO POP & SHATTER ITS CROWN!", 0
-s_vd4: .byte "LOOM QUEEN! SILK CARAPACE!", $0A, "HOLD [B] TO SLICE CLOSED", $0A, "LOOPS & EXPOSE ITS HEARTS!", 0
+s_vd4: .byte "LOOM QUEEN! HOLD [B], CUT", $0A, "AWAY 80% OF HER SILK. ONE", $0A, "TOUCH MID-CUT IS DEATH!", 0
 s_vd5: .byte "PRISM ARCHON! MIRROR SHIELD!", $0A, "TOGGLE PRISMS [B] & BANK", $0A, "LASERS INTO OPEN EYES!", 0
-s_vd6: .byte "ORBITAL CHOIR! DANMAKU STORM!", $0A, "GRAZE BULLETS TO CHARGE", $0A, "YOUR CHOIR COUNTER-BEAM!", 0
+s_vd6: .byte "ORBITAL CHOIR! STAR STORM!", $0A, "GRAZE BULLETS TO CHARGE", $0A, "YOUR CHOIR COUNTER-BEAM!", 0
 s_vd7: .byte "ABYSSAL ENGINE! SEA TITAN!", $0A, "BREAK DORSAL LOCKS, DIVE", $0A, "INSIDE & SHATTER ITS HEART!", 0
-s_vd8: .byte "KRAAL: MEET MY DREADNOUGHT", $0A, "IN THE VOID, RANGER! BEST", $0A, "OF THREE. NO MERCY!", 0
-s_vd9: .byte "ZORATH-IX: FOOL! YOU BROKE", $0A, "MY CAGE! NOW WITNESS THE", $0A, "UNMAKER OF WORLDS!", 0
+s_vd8: .byte "KRAAL: KNEEL, RANGER! WHILE", $0A, "MY TWO SHIELD COILS BURN,", $0A, "NOTHING CAN TOUCH ME!", 0
+s_vd9: .byte "ZORATH-IX: YOU BROKE MY", $0A, "CAGE! FACE ME IN THE VOID.", $0A, "BEST OF THREE, RANGER!", 0
 
 ; Boss 1..8 Victory Lore Revelations (tight Shadow-of-the-Colossus story arc!)
 b_winhdr_lo: .byte <s_wh1,<s_wh2,<s_wh3,<s_wh4,<s_wh5,<s_wh6,<s_wh7,<s_wh8
@@ -120,7 +129,7 @@ s_wh6: .byte "SEAL 06 BROKEN // PHASE SHIFT", 0
 s_wh7: .byte "SEAL 07 BROKEN // PULSE ANCHR", 0
 s_wh8: .byte "SEAL 08 BROKEN // OVERDRIVE!", 0
 
-s_wd1: .byte "MAG-CLAW CROSSES CHASMS!", $0A, "LOG 01: FERRO-MAW WAS NOT", $0A, "ATTACKING... IT WAS GUARDING.", 0
+s_wd1: .byte "MAG-CLAW CROSSES CHASMS!", $0A, "LOG 01: FERRO-MAW WAS NOT", $0A, "ATTACKING. IT WAS GUARDING.", 0
 s_wd2: .byte "HYDRO-JET CROSSES DEEP SEA!", $0A, "LOG 02: THE AQUEDUCT SEALED", $0A, "A POISON BENEATH THE HUB...", 0
 s_wd3: .byte "QUAKE HAMMER ACQUIRED!", $0A, "LOG 03: MONOLITH-K BUILT", $0A, "WALLS TO BURY THE CROWN!", 0
 s_wd4: .byte "PLASMA CUTTER ACQUIRED!", $0A, "LOG 04: THE QUEEN WOVE A", $0A, "SHIELD AGAINST THE SIGNAL.", 0
@@ -136,6 +145,10 @@ str_prompt_intro: .byte "A:NEXT        START:SKIP", 0
 str_prompt_boss:  .byte "A/START: ENGAGE COLOSSUS!", 0
 str_prompt_win:   .byte "A/START: RETURN TO VESPERA", 0
 str_prompt_end:   .byte "THANK YOU FOR PLAYING! [A]", 0
+str_prompt_over:  .byte "A/START: BACK TO TITLE", 0
+
+s_over_hdr: .byte "GAME OVER // SIGNAL LOST", 0
+s_over_dlg: .byte "KAEL HAS FALLEN. THE SEALS", $0A, "CLOSE AGAIN, AND VESPERA", $0A, "WAITS FOR ANOTHER RANGER...", 0
 
 ; ---------------------------------------------------------------------
 ; SWITCH MMC5 TO 2D CINEMA MODE (Font BG $00..$03 + Cinema SPR $48..$4B)
@@ -173,7 +186,24 @@ load_manga_custom:
 
     ; 1. Map panel CHR tiles from MMC5 CHR-ROM Quarter 3 (instant!)
     lda cine_panel
+    cmp #PANEL_VICTORY
+    bcs @victory
     jsr mmc5_set_2d_panel_chr
+    jmp @chr_ok
+@victory:
+    lda #$00                ; font, shared tiles, then the panel's two pages
+    jsr mmc5_map_2d_bg_4k
+    ldx cine_panel
+    lda #VIC_COMMON
+    sta MMC5_CHR_BG1
+    sta MMC5_CHR_SP1
+    lda vic_page2-PANEL_VICTORY,x
+    sta MMC5_CHR_BG2
+    sta MMC5_CHR_SP2
+    lda vic_page3-PANEL_VICTORY,x
+    sta MMC5_CHR_BG3
+    sta MMC5_CHR_SP3
+@chr_ok:
 
     ; 2. Upload 32x16 panel nametable to rows 4..19 ($2080)
     lda PPUSTATUS
@@ -302,8 +332,8 @@ load_manga_custom:
     sta cine_timer
     jmp ppu_on
 
-pr_lo_tbl: .byte <str_prompt_intro, <str_prompt_boss, <str_prompt_win, <str_prompt_end
-pr_hi_tbl: .byte >str_prompt_intro, >str_prompt_boss, >str_prompt_win, >str_prompt_end
+pr_lo_tbl: .byte <str_prompt_intro, <str_prompt_boss, <str_prompt_win, <str_prompt_end, <str_prompt_over
+pr_hi_tbl: .byte >str_prompt_intro, >str_prompt_boss, >str_prompt_win, >str_prompt_end, >str_prompt_over
 
 cinema_spr_pals:
     .byte $0F,$0C,$2C,$30
@@ -986,7 +1016,9 @@ cinema_init_boss_victory:
     sta ptr2+1
     lda #$02            ; prompt = "A/START: RETURN TO VESPERA"
     sta tmp4
-    lda #$05            ; Victory Dawn Manga Panel!
+    txa
+    clc
+    adc #PANEL_VICTORY  ; every Colossus has its own last page
     jmp load_manga_custom
 
 cinema_tick_boss_victory:
@@ -1269,6 +1301,33 @@ cinema_init_ending:
     lda #14             ; Panel 14 = Grand Sunrise Ending Spread!
     jmp load_manga_custom
 
+cinema_init_gameover:
+    lda #SONG_OVERTURE
+    jsr call_audio_play_song
+    lda #<s_over_hdr
+    sta ptr1
+    lda #>s_over_hdr
+    sta ptr1+1
+    lda #<s_over_dlg
+    sta ptr2
+    lda #>s_over_dlg
+    sta ptr2+1
+    lda #$04
+    sta tmp4
+    lda #$01                ; Panel 1 = the Null Signal strikes
+    jmp load_manga_custom
+
+cinema_tick_gameover:
+    jsr tick_typewriter
+    jsr draw_manga_overlays
+    lda pad1_new
+    and #(BTN_A | BTN_START)
+    beq @r
+    lda #STATE_TITLE
+    sta game_state
+    jmp cinema_init_title
+@r: rts
+
 cinema_tick_ending:
     jsr tick_typewriter
     jsr draw_manga_overlays
@@ -1391,8 +1450,8 @@ bs3: .byte "04 CHITIN-VEIL [SLICER]  ", 0
 bs4: .byte "05 VEX-OSIRIS  [PRISM]   ", 0
 bs5: .byte "06 SOLARIS     [DANMAKU] ", 0
 bs6: .byte "07 LEVIATHAN   [BOARDING]", 0
-bs7: .byte "08 KRAAL       [STARDUEL]", 0
-bs8: .byte "09 ZORATH-IX   [FINALE]  ", 0
+bs7: .byte "08 KRAAL       [BASTION] ", 0
+bs8: .byte "09 ZORATH-IX   [STARDUEL]", 0
 
 cinema_tick_boss_select:
     ; Draw pointer cursor beside selected boss

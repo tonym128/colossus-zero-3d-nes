@@ -1064,12 +1064,12 @@ hurt_player:
 @mok:
     sta mech_hp
     jmp @snd
-@pilot:
+@pilot:                     ; on foot every hit costs one icon
     lda pilot_hp
-    sec
-    sbc en_t3
     beq @pdead
-    bcs @pok
+    sec
+    sbc #$01
+    bne @pok
 @pdead:
     inc player_dead
     lda #$00

@@ -301,8 +301,12 @@ ow_init:
     sta max_mech_hp
     sta mech_hp
     lda #$06
-    sta max_pilot_hp
+    sta max_pilot_hp        ; boss fights; on foot out here it is PILOT_OW_HP
+    lda #PILOT_OW_HP
     sta pilot_hp
+    lda #START_LIVES
+    sta lives
+    jsr ow_fill_oxygen
     lda #60
     sta mech_boost
     lda cam_yaw
@@ -314,8 +318,9 @@ ow_init:
 
 @returning:
     ; Returning from Boss or Dossier -> heal & nudge Pilot safely away from Vault!
-    lda max_pilot_hp
+    lda #PILOT_OW_HP
     sta pilot_hp
+    jsr ow_fill_oxygen
     lda max_mech_hp
     sta mech_hp
     lda #$00
@@ -934,6 +939,7 @@ ow_tick:
     beq @n3
     dec cam_rot_cd
 @n3:
+    jsr ow_oxygen
 
     ; --- 1. START = CROSS-SCREEN 3D RESONANCE COMPASS! ---
     lda pad1_new
@@ -1111,13 +1117,67 @@ ow_tick:
     jsr update_hud_strings
     jmp call_ow3d_render_sprites
 
-; Out of armour: spin out and wake up repaired at the Ashen Hub landing site.
+; Air outside the mech: OXY_SECONDS on foot, full again in the cockpit.
+; Counted in video frames, so slowdown never stretches it.
+ow_oxygen:
+    lda ow_mode
+    beq ow_fill_oxygen
+    lda frame_lo
+    sec
+    sbc oxy_last
+    cmp #$08                ; a room load or cinematic is free
+    bcc @d
+    lda #$01
+@d:
+    clc
+    adc oxy_tk
+    sta oxy_tk
+    lda frame_lo
+    sta oxy_last
+    lda oxy_tk
+    sec
+    sbc #60
+    bcc @r
+    sta oxy_tk
+    lda #$01
+    sta hud_dirty
+    lda oxy
+    beq @out
+    dec oxy
+    beq @out
+    lda oxy
+    cmp #11
+    bcs @r
+    lda #SFX_ALARM          ; last ten seconds
+    jmp call_audio_play_sfx
+@out:
+    lda #$01
+    sta player_dead
+@r: rts
+
+ow_fill_oxygen:
+    lda #OXY_SECONDS
+    sta oxy
+    lda #$00
+    sta oxy_tk
+    lda frame_lo
+    sta oxy_last
+    rts
+
+; A life is lost: spin out and wake up repaired at the Ashen Hub landing site.
 ; Anything already defeated stays defeated.
 ow_player_down:
     lda #SFX_EXPLODE
     jsr call_audio_play_sfx
     lda #CINE_CCW
     jsr cine_spin_out
+    dec lives
+    bne @again
+    lda #$00
+    sta ow3d_active
+    sta MMC5_IRQ_STAT
+    jmp game_over
+@again:
     lda #$04
     sta ow_room
     sta mech_room
@@ -1138,8 +1198,9 @@ ow_player_down:
     sta pilot_ground
     lda max_mech_hp
     sta mech_hp
-    lda max_pilot_hp
+    lda #PILOT_OW_HP
     sta pilot_hp
+    jsr ow_fill_oxygen
     lda #CALM_BOSS
     sta ow_calm
     lda #NEAR_BOSS
@@ -1593,7 +1654,7 @@ update_mech_3d:
     bcs @m_fire
     lda max_mech_hp
     sta mech_hp
-    lda max_pilot_hp
+    lda #PILOT_OW_HP
     sta pilot_hp
     lda #$01
     sta hud_dirty
@@ -1779,7 +1840,7 @@ update_pilot_3d:
     bne @chk_shr
     ldx ow_room
     lda room_boss_id,x
-    beq @p_fire
+    jeq @p_fire
     cmp #$09            ; Final Boss 9 (Ashen Hub Monolith Crown)?
     beq @ent_b9
     sta tmp4
@@ -1834,7 +1895,9 @@ update_pilot_3d:
     sta shrine_flags
     lda #$08
     sta max_pilot_hp
+    lda #PILOT_OW_HP
     sta pilot_hp
+    jsr ow_fill_oxygen
     lda max_mech_hp
     sta mech_hp
     lda #$01
@@ -1846,10 +1909,15 @@ update_pilot_3d:
 @chk_ph:
     cmp #$03
     bne @p_fire
+    lda oxy                 ; pads refill air as well as health
+    cmp #OXY_SECONDS-1
+    bcc @p_heal
     lda pilot_hp
-    cmp max_pilot_hp
+    cmp #PILOT_OW_HP
     bcs @p_fire
-    lda max_pilot_hp
+@p_heal:
+    jsr ow_fill_oxygen
+    lda #PILOT_OW_HP
     sta pilot_hp
     lda #$01
     sta hud_dirty
@@ -2259,10 +2327,12 @@ stage_one_col:
     rts
 
 ; ---------------------------------------------------------------------
-; DYNAMIC 3D OVERWORLD HUD (Preserves Colossus Zero Seals + Biome Name + 3D Yaw!)
-;   Row 0: "AEGIS [########] YAW:022 [^]   "
+; DYNAMIC 3D OVERWORLD HUD (Preserves Colossus Zero Seals + Biome Name + Lives!)
+;   Row 0: "AEGIS ########          LIVES:3 " (on foot: "PILOT HHH O2oooooooooo LIVES:3 ")
 ;   Row 1: "SEALS:oooooooo ASHEN HUB       " (or Free-Cam controls!)
 ; ---------------------------------------------------------------------
+HUD_HEART  = $04            ; full, empty
+HUD_BUBBLE = $06
 update_hud_strings:
     lda hud_dirty
     bne @build
@@ -2299,22 +2369,60 @@ update_hud_strings:
     inx
     cpx #5
     bne @m1
-    lda pilot_hp
+    ; Three hearts, then ten bubbles of six seconds each
+    ldx #$00
+@heart:
+    lda #HUD_HEART
+    cpx pilot_hp
+    bcc @hs
+    lda #HUD_HEART+1
+@hs:
+    sta hud_line1+7,x
+    inx
+    cpx #PILOT_OW_HP
+    bne @heart
+    lda oxy
+    cmp #11
+    bcs @o2
+    lsr a                   ; the label blinks when air is short
+    bcs @bub
+@o2:
+    lda #'O'
+    sta hud_line1+11
+    lda #'2'
+    sta hud_line1+12
+@bub:
+    lda oxy
     sta tmp0
-    lda max_pilot_hp
-    sta tmp1
+    ldx #$00
+@bl:
+    ldy #HUD_BUBBLE+1
+    lda tmp0
+    beq @bs
+    dey
+    sec
+    sbc #$06
+    bcs @bk
+    lda #$00
+@bk:
+    sta tmp0
+@bs:
+    tya
+    sta hud_line1+13,x
+    inx
+    cpx #10
+    bne @bl
+    beq @hp_done
 
 @hp:
     ldx #$00
 @hpl:
     cpx tmp1
     bcs @hp_done
-    cpx tmp0
-    bcc @hpf
-    lda #$02
-    jmp @hps
-@hpf:
     lda #$01
+    cpx tmp0
+    bcc @hps
+    lda #$02
 @hps:
     sta hud_line1+7,x
     inx
@@ -2322,32 +2430,15 @@ update_hud_strings:
     bne @hpl
 @hp_done:
 
-    ; Camera Yaw Degrees + Compass Dial
-    lda #'Y'
-    sta hud_line1+17
-    lda #'A'
-    sta hud_line1+18
-    lda #'W'
-    sta hud_line1+19
-    lda #':'
-    sta hud_line1+20
-    lda cam_yaw
-    asl a
-    clc
-    adc cam_yaw
-    tax
-    lda yaw_deg_str,x
-    sta hud_line1+21
-    lda yaw_deg_str+1,x
-    sta hud_line1+22
-    lda yaw_deg_str+2,x
-    sta hud_line1+23
-
-    ldx cam_yaw
-    lda yaw_compass_tbl,x
-    clc
-    adc #$04
-    sta hud_line1+26
+    ldx #$05
+@lv:
+    lda str_lives,x
+    sta hud_line1+24,x
+    dex
+    bpl @lv
+    lda lives
+    ora #'0'
+    sta hud_line1+30
 
     ; Line 2: Free-Cam banner OR Seals (8 live icons!) + Current 3D Biome Name!
     lda cam_free
@@ -2405,6 +2496,7 @@ update_hud_strings:
 
 str_aegis:   .byte "AEGIS"
 str_pilot:   .byte "PILOT"
+str_lives:   .byte "LIVES:"
 str_seals:   .byte "SEALS:"
 str_freecam: .byte "FREE-CAM: D:PAN SEL+UP:FOLLOW "
 

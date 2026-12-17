@@ -22,12 +22,13 @@
 .include "src/boss5_prism.s"      ; BANK12: Boss 5 — VEX-OSIRIS (Precision Ricochet)
 .include "src/boss6_bullethell.s" ; BANK13: Boss 6 — SOLARIS SERAPH (Bullet Hell + Graze)
 .include "src/boss7_leviathan.s"  ; BANK14: Boss 7 — LEVIATHAN-07 (Multi-Deck / Belly / Heart)
-.include "src/boss8_starduel.s"   ; BANK15: Boss 8 — ARCHON KRAAL (Best-of-3 Star Duel)
-.include "src/boss9_zorath.s"     ; BANK16: Boss 9 — ZORATH-IX (4-Phase Finale + Aegis Rescue!)
+.include "src/boss8_bastion.s"    ; BANK15: Boss 8 — ARCHON KRAAL (Iron Bastion, 4 Phases + Aegis Rescue!)
+.include "src/boss9_starduel.s"   ; BANK16: Boss 9 — ZORATH-IX (Best-of-3 Star Duel Finale!)
 
 ; Asset Banks mapped at $A000 via MMC5 PRG_A000 ($5115)
 .segment "BANK01"
 .include "gen/manga_pack1.inc"
+.include "gen/victory.inc"
 
 .segment "BANK02"
 .include "gen/manga_pack2.inc"

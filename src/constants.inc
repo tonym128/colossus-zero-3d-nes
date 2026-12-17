@@ -95,7 +95,7 @@ BANK_OW3D_SPR   = 17
 BANK_PLAT_ART   = 18
 BANK_PHYS0      = 19
 BANK_PHYS1      = 20
-BANK_STARDUEL   = 21  ; $A000 Boss 8 Star Duel arena nametables
+BANK_STARDUEL   = 21  ; $A000 Boss 9 Star Duel arena nametables
 BANK_MANGA5     = 23
 BANK_MANGA6     = 24
 BANK_FIXED_C000 = 126
@@ -153,6 +153,11 @@ STATE_BOSS_VICTORY = 6
 STATE_DOSSIER      = 7
 STATE_ENDING       = 8
 STATE_BOSS_SELECT  = 9
+STATE_GAMEOVER     = 10
+
+START_LIVES     = 3
+PILOT_OW_HP     = 3         ; Kael's health on foot in the overworld (icons)
+OXY_SECONDS     = 60        ; air outside the mech
 
 ; Song IDs (10 Tracks)
 SONG_OVERTURE    = 0
@@ -317,7 +322,7 @@ boss_sel_cursor:.res 1   ; 0..8 cursor on the Boss Select menu
 boss_select_mode:.res 1  ; 1 = launched from Boss Select (return there after the battle)
 
 ; 3D Overworld Physics, Camera & Streaming ZP
-; (ow_zp_base..ow_zp_end: Boss 8 borrows this range and puts it back afterwards)
+; (ow_zp_base..ow_zp_end: Boss 9 borrows this range and puts it back afterwards)
 ow_zp_base:
 mech_x_sub:     .res 1
 mech_y_sub:     .res 1
@@ -558,6 +563,12 @@ dan_x:          .res 16
 dan_y:          .res 16
 dan_dx:         .res 16
 dan_dy:         .res 16
+
+; Quest state: untouched by every boss
+lives:          .res 1
+oxy:            .res 1   ; seconds of air left on foot
+oxy_tk:         .res 1   ; frames into the current second
+oxy_last:       .res 1   ; frame_lo at the last tick
 
 ; =====================================================================
 ; WRAM ($6000..$7FFF, 8 KiB) — Dedicated 3D Overworld Buffer!

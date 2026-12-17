@@ -221,6 +221,13 @@ class MesenRunner:
             addr = addr_or_name + offset
         return int(self._ram[addr & 0x7FF])
 
+    def wram(self, addr_or_name, offset=0):
+        """Cartridge RAM ($6000-$7FFF)."""
+        if isinstance(addr_or_name, str):
+            addr_or_name = self.labels[addr_or_name]
+        ptr = self.lib.retro_get_memory_data(0)         # RETRO_MEMORY_SAVE_RAM
+        return (ctypes.c_uint8 * 0x2000).from_address(ptr)[addr_or_name + offset - 0x6000]
+
     def set_ram(self, addr_or_name, val, offset=0):
         if isinstance(addr_or_name, str):
             addr = self.labels[addr_or_name] + offset

@@ -284,7 +284,7 @@ def verify_enemies():
     assert r.ram("player_dead"), "Player could not be defeated"
     r.step(30)
     wait_cinematic(r)
-    assert r.ram("ow_room") == 4 and r.ram("mech_hp") == 8 and r.ram("ow_calm") > 60
+    assert r.ram("ow_room") == 4 and r.ram("mech_hp") == 8 and r.ram("ow_calm") > 60 and r.ram("lives") == 2
     assert roster(r)[victim["id"]][1] == 0
     print("[PASS] Defeat -> respawn at Ashen Hub with full armour and a calm period")
 
@@ -473,9 +473,9 @@ def verify_boss_select():
 
 
 def verify_star_duel():
-    print("\n--- Boss 8 Star Duel ---")
+    print("\n--- Boss 9 Star Duel ---")
     import re
-    with open("src/boss8_starduel.s") as f:
+    with open("src/boss9_starduel.s") as f:
         zp = dict(re.findall(r"^(\w+)\s*= ow_zp_base \+ (\d+)", f.read(), re.M))
 
     def put(r, name, value, i=0):
@@ -513,7 +513,7 @@ def verify_star_duel():
         tile = {k: int(v, 16) for k, v in re.findall(r"^(T_\w+) = \$(\w+)", f.read(), re.M)}
 
     def check_drawn(r, what):
-        """Kraal's 16 sprites sit on Kraal, and every shot Kael has in flight is on screen."""
+        """Zorath's 16 sprites sit on Zorath, and every shot Kael has in flight is on screen."""
         start(r)
         ship(r, 0, 40, 60, 4); ship(r, 1, 210, 200, 12)
         r.hold(["B"]); r.step(8); r.hold([])
@@ -521,7 +521,7 @@ def verify_star_duel():
         ex, ey = (r.ram("ow_zp_base", int(zp[v]) + 1) for v in ("sh_x", "sh_y"))
         hull = [s for s in oam if tile["T_ENEMY"] <= s[1] < tile["T_ENEMY"] + 80 and s[0] < 240]
         near = [s for s in hull if abs(s[3] + 4 - ex) <= 18 and abs(s[0] + 4 - ey) <= 18]
-        assert len(near) == len(hull) == 16, f"{what}: {len(near)} of Kraal's 16 sprites in place ({len(hull)} drawn)"
+        assert len(near) == len(hull) == 16, f"{what}: {len(near)} of Zorath's 16 sprites in place ({len(hull)} drawn)"
         shots = [i for i in range(7) if r.ram("arena_grid", i)]
         assert shots, f"{what}: Kael did not fire"
         for i in shots:
@@ -530,27 +530,27 @@ def verify_star_duel():
                        for s in oam), f"{what}: shot at {bx, by} is invisible"
 
     r = open_boss_select()
-    for _ in range(7):
+    for _ in range(8):
         r.tap("DOWN", 3, 4)
     r.tap("A", 3, 30); r.tap("A", 3, 30)
     check_drawn(r, "From Boss Select")
     r.close()
     for z in range(4):              # the byte Star Duel borrows for its sprite cursor
         r = new_quest()
-        go_to_room(r, 7)
-        enter_vault(r, 7)
+        r.set_ram("seals_broken", 0xFF)
+        enter_vault(r, 4)
         r.set_ram("mech_z", 164 + z)
         r.tap("A", 3, 30)
         check_drawn(r, f"From the overworld (mech_z {164 + z})")
         r.close()
-    print("[PASS] Kraal and Kael's shots are drawn in place from Boss Select and the overworld")
+    print("[PASS] Zorath and Kael's shots are drawn in place from Boss Select and the overworld")
 
     keep = ["ow_room", "mech_room", "mech_x", "mech_y", "mech_dir", "cam_yaw"]
-    for room, result in ((7, [False, False]), (7, [True, False, True])):
+    for result in ([False, False], [True, False, True]):
         r = new_quest()
-        go_to_room(r, room)
-        enter_vault(r, room)
-        assert r.ram("active_boss_id") == 8, f"Room {room} is boss {r.ram('active_boss_id')}"
+        r.set_ram("seals_broken", 0xFF)
+        enter_vault(r, 4)
+        assert r.ram("active_boss_id") == 9, f"Hub gate is boss {r.ram('active_boss_id')}"
         before = {k: r.ram(k) for k in keep}
         pool = roster(r)
         r.tap("A", 3, 30)
@@ -562,17 +562,389 @@ def verify_star_duel():
                 r.save_shot(f"{SHOTS}/24_starduel_blackhole.png")
             play_round(r, win)
         if result[-1]:
-            assert r.ram("game_state") == 6 and r.ram("seals_broken") == 0x80
-            r.step(30)
-            r.tap("A", 3, 20)
-        wait_cinematic(r)
-        assert r.ram("game_state") == 3
-        assert {k: r.ram(k) for k in keep} == before, "Star Duel disturbed the overworld state"
-        assert roster(r) == pool, "Star Duel disturbed the enemy roster"
-        assert_can_move(r, "Back from the Star Duel")
-        check_frame_not_blank(r.last_frame, "Overworld after Star Duel")
+            assert r.ram("game_state") == 8 and r.ram("final_defeated") == 1, "Beating Zorath must roll the ending"
+            r.step(60)
+            check_frame_not_blank(r.last_frame, "Ending after Star Duel")
+        else:
+            wait_cinematic(r)
+            assert r.ram("game_state") == 3 and r.ram("final_defeated") == 0
+            assert {k: r.ram(k) for k in keep} == before, "Star Duel disturbed the overworld state"
+            assert roster(r) == pool, "Star Duel disturbed the enemy roster"
+            assert_can_move(r, "Back from the Star Duel")
+            check_frame_not_blank(r.last_frame, "Overworld after Star Duel")
         r.close()
-    print("[PASS] Star Duel lost 0-2 and won 2-1; seal recorded, overworld state intact")
+    print("[PASS] Star Duel lost 0-2 with overworld state intact, and won 2-1 into the ending")
+
+
+def verify_bastion():
+    print("\n--- Boss 8 Iron Bastion ---")
+    import re
+    with open("gen/bastion_tables.inc") as f:
+        text = f.read()
+    tile = {k: int(v, 16) for k, v in re.findall(r"^(K\w+) = \$(\w+)", text, re.M)}
+    hull = {int(v, 16) for v in re.findall(r"\$(\w\w)", text[text.index("kb_half:"):text.index("kb_aegis:")])} - {0}
+    aegis = {int(v, 16) for v in re.findall(r"\$(\w\w)", text[text.index("kb_aegis:"):text.index("kb_nt_rle:")])} - {0}
+
+    def oam(r, tiles):
+        return [s for s in (tuple(r.ram("oam_buf", i * 4 + k) for k in range(4)) for i in range(64)) if s[1] in tiles and s[0] < 240]
+
+    def walk(r, x):
+        for _ in range(200):
+            d = x - r.ram("pl_x_lo")
+            if abs(d) < 3:
+                break
+            r.hold(["RIGHT" if d > 0 else "LEFT"]); r.step(1)
+            r.set_ram("pl_hp", 8)
+        r.hold([])
+
+    def hunt(r, until, limit=3000):
+        """Chase the mech with the trigger held; Kael is kept alive."""
+        for _ in range(limit):
+            if until():
+                r.hold([])
+                return
+            r.set_ram("pl_hp", 8)
+            d = r.ram("b_var0") + 4 - r.ram("pl_x_lo")
+            r.hold(["B"] + (["RIGHT"] if d > 3 else ["LEFT"] if d < -3 else [])); r.step(1)
+        raise AssertionError(f"Kraal fight stalled at hp {r.ram('boss_hp')}, phase {r.ram('boss_phase')}")
+
+    for how in ("Boss Select", "overworld"):
+        if how == "Boss Select":
+            r = open_boss_select()
+            for _ in range(7):
+                r.tap("DOWN", 3, 4)
+            r.tap("A", 3, 30)
+        else:
+            r = new_quest()
+            go_to_room(r, 7)
+            enter_vault(r, 7)
+            keep = {k: r.ram(k) for k in ("ow_room", "mech_room", "mech_x", "mech_y", "mech_dir", "cam_yaw")}
+        assert r.ram("active_boss_id") == 8
+        r.tap("A", 3, 30)
+        assert r.ram("game_state") == 5 and r.ram("boss_hp") == 64
+        near = [s for s in oam(r, hull) if -16 <= s[3] - r.ram("b_var0") <= 24 and 44 <= s[0] <= 92]
+        assert len(near) >= 24, f"{how}: only {len(near)} of Kraal's sprites in place"
+        check_frame_not_blank(r.last_frame, f"Iron Bastion from {how}")
+        r.save_shot(f"{SHOTS}/25_bastion_phase1.png")
+
+        # Shield: no damage until both generators are gone
+        x0 = r.ram("b_var0")
+        n = [0]
+        hunt(r, lambda: n.__setitem__(0, n[0] + 1) or n[0] > 90)
+        assert r.ram("boss_hp") == 64 and x0 is not None, "Kraal took damage through the shield"
+        for x, want in ((48, 1), (192, 3)):
+            walk(r, x)
+            r.hold(["B"]); r.step(50); r.hold([])
+            assert r.ram("b_var3") & 3 == want, f"Generator at {x} did not break ({r.ram('b_var3')})"
+
+        # Both gantries can be jumped onto, dropped through and walked off
+        for x in (56, 184):
+            walk(r, x); r.tap("A", 3, 40)
+            assert (r.ram("pl_y"), r.ram("pl_ground")) == (136, 1), f"Gantry at {x} unreachable"
+            r.tap("DOWN", 3, 25)
+            assert (r.ram("pl_y"), r.ram("pl_ground")) == (184, 1), "Could not drop off the gantry"
+        walk(r, 200); r.tap("A", 3, 40); assert r.ram("pl_y") == 136
+        r.set_ram("pl_hp", 8); r.hold(["RIGHT"]); r.step(40); r.hold([])
+        assert r.ram("pl_y") == 184, "Kael walks on air past the gantry edge"
+
+        if how == "Boss Select":
+            for ph in (1, 2, 3):
+                hunt(r, lambda: r.ram("boss_phase") == ph)
+            r.step(60)
+            assert len(oam(r, aegis)) >= 14, "Aegis did not arrive"
+            r.save_shot(f"{SHOTS}/26_bastion_aegis.png")
+            hunt(r, lambda: r.ram("boss_state") == 3)
+            r.step(130)
+            assert r.ram("game_state") == 6 and r.ram("seals_broken") & 0x80
+        else:
+            r.set_ram("pl_hp", 1)
+            for _ in range(1500):       # stand in the fire until it lands
+                if r.ram("game_state") != 5:
+                    break
+                r.step(1)
+            assert r.ram("game_state") == 3, "Dying to Kraal must return to the overworld"
+            wait_cinematic(r)
+            assert {k: r.ram(k) for k in keep} == keep and r.ram("seals_broken") == 0
+            assert_can_move(r, "Back from the Iron Bastion")
+            check_frame_not_blank(r.last_frame, "Overworld after Iron Bastion")
+        r.close()
+    print("[PASS] Iron Bastion: shield, generators, gantries, 4 phases, Aegis, win and loss all verified")
+
+
+def verify_leviathan():
+    print("\n--- Boss 7 Leviathan-07 ---")
+    g = lambda i: r.ram("arena_grid", i)
+
+    def walk(x):
+        for _ in range(200):
+            d = x - r.ram("pl_x_lo")
+            if abs(d) < 3:
+                break
+            r.hold(["RIGHT" if d > 0 else "LEFT"]); r.step(1); r.set_ram("pl_hp", 6)
+        r.hold([])
+
+    def fight(inputs, until, limit, what):
+        for _ in range(limit):
+            if until():
+                r.hold([])
+                return
+            r.hold(inputs()); r.step(1); r.set_ram("pl_hp", 6)
+        raise AssertionError(f"Leviathan stalled: {what} (hp {r.ram('boss_hp')})")
+
+    def stage(n):
+        fight(lambda: [], lambda: r.ram("boss_phase") == n and r.ram("boss_state") == 0, 900, f"arrival in stage {n + 1}")
+
+    def open_water():
+        while r.ram("boss_state") == 0 and r.ram("boss_phase") == 0:
+            i = g(3); x = (40, 120, 200)[i]
+            walk(x - 34 if x > 60 else x + 34)
+            toward = "RIGHT" if x > 60 else "LEFT"
+            r.hold([toward]); r.step(1)
+            for _ in range(12):
+                r.hold(["B"]); r.step(1); r.set_ram("pl_hp", 6)
+
+    r = new_quest()
+    go_to_room(r, 8); enter_vault(r, 8)
+    assert r.ram("active_boss_id") == 7
+    r.save_shot(f"{SHOTS}/27_leviathan_panel.png")
+    r.tap("A", 3, 30)
+    assert r.ram("game_state") == 5 and r.ram("boss_hp") == 36
+    r.save_shot(f"{SHOTS}/27_leviathan_back.png")
+    open_water()
+    assert r.ram("boss_hp") == 24 and [g(i) for i in range(3)] == [0, 0, 0], "Locks did not release the swallow"
+    stage(1)
+    for x in (50, 200):                        # every ledge can be reached
+        walk(x); r.tap("A", 3, 40)
+        assert (r.ram("pl_y"), r.ram("pl_ground")) == (136, 1), f"Belly ledge at {x} unreachable: {r.ram('pl_y')}"
+        r.tap("DOWN", 3, 25)
+    def turbine():
+        d = g(15) - 8 - r.ram("pl_x_lo")
+        return ["UP", "B"] + (["RIGHT"] if d > 2 else ["LEFT"] if d < -2 else [])
+    fight(turbine, lambda: r.ram("boss_hp") == 12, 9000, "turbine")
+    stage(2)
+    r.step(20); walk(120)
+    assert r.ram("boss_hp") == 12
+    # A shut heart is armour; an open one takes at most five hits
+    per_open, last, closed = 0, 12, 0
+    for _ in range(6000):
+        if r.ram("boss_state"):
+            break
+        w = g(24); was_open = g(23)
+        r.hold(["A"] if 78 < w < 92 and r.ram("pl_ground") else ["UP", "B"]); r.step(1); r.set_ram("pl_hp", 6)
+        hp = r.ram("boss_hp")
+        if hp < last:
+            closed += not (was_open or g(23)); per_open += 1; last = hp
+        if not g(23):
+            per_open = 0
+        assert per_open <= 5, "Heart melts in one opening"
+    assert r.ram("boss_hp") == 0 and not closed, "Heart fight did not behave"
+    r.hold([]); wait_state(r, 6, 500)
+    assert r.ram("seals_broken") == 0x40
+    r.close()
+    print("[PASS] Leviathan: locks -> swallowed -> ledges + turbine -> heart only when open -> Seal 7")
+
+    r = new_quest()
+    go_to_room(r, 8); enter_vault(r, 8); r.tap("A", 3, 30)
+    r.set_ram("pl_hp", 1)
+    for _ in range(3000):
+        r.step(1)
+        if r.ram("game_state") == 3:
+            break
+    assert r.ram("game_state") == 3 and r.ram("ow_room") == 8 and r.ram("lives") == 2
+    wait_cinematic(r); assert_can_move(r, "after losing to Leviathan")
+    r.close()
+    print("[PASS] Leviathan loss -> overworld intact, one life fewer")
+
+
+def verify_chitin_veil():
+    print("\n--- Boss 4 Chitin-Veil ---")
+    g = lambda i: r.ram("arena_grid", i)
+    cell = lambda c, rw: r.wram(0x6200 + rw * 32 + c)
+
+    def body_in_silk():
+        """The queen never overlaps cleared ground."""
+        for dx in (-10, 0, 10):
+            for dy in (-10, 0, 10):
+                v = cell((g(7) + dx) // 8, (g(9) + dy - 40) // 8)
+                assert v != 1, f"Queen at {g(7)},{g(9)} over cleared ground"
+
+    def go(c, rw, pin=None):
+        """Walk or cut to a cell; pin = where the queen is held meanwhile."""
+        for _ in range(500):
+            if (g(0), g(1)) == (c, rw):
+                r.hold([]); return True
+            d = "LEFT" if g(0) > c else "RIGHT" if g(0) < c else "UP" if g(1) > rw else "DOWN"
+            r.hold([d, "B"]); r.step(1)
+            if pin and g(4):
+                park(*pin)
+            if r.ram("boss_state") == 0:
+                r.set_ram("pl_hp", 6)
+                if r.ram("frame_lo") % 4 == 0 and g(4) == 0:
+                    body_in_silk()
+            else:
+                break
+        r.hold([]); return r.ram("boss_state") == 3
+
+    def park(x, y):
+        r.set_ram("arena_grid", x, 7); r.set_ram("arena_grid", y, 9)
+
+    r = new_quest()
+    go_to_room(r, 1); enter_vault(r, 1)
+    assert r.ram("active_boss_id") == 4
+    r.save_shot(f"{SHOTS}/28_chitin_panel.png")
+    r.tap("A", 3, 30)
+    assert r.ram("game_state") == 5
+    r.save_shot(f"{SHOTS}/28_chitin_start.png")
+    r.hold([])
+    for _ in range(600):
+        r.step(1); body_in_silk()
+    # Walls close in from both sides; she is parked mid-field during each cut
+    last = 0
+    for c in (6, 25, 9, 22, 11):
+        park(128, 130)
+        side = 22 if g(1) > 10 else 0
+        assert go(c, side) or r.ram("boss_state") == 0
+        park(128, 130)
+        assert go(c, 22 - side, (128, 130)), f"Died cutting column {c}"
+        r.step(12)                             # the flood fill takes a few frames
+        assert g(14) > last or r.ram("boss_state") == 3, f"Column {c} cleared nothing"
+        last = g(14); r.step(40)
+    assert 60 <= last < 80 and r.ram("boss_state") == 0, f"cleared {last}%"
+    for _ in range(600):
+        r.step(1); r.set_ram("pl_hp", 6); body_in_silk()
+    r.save_shot(f"{SHOTS}/28_chitin_late.png")
+    park(140, 150); side = 22 if g(1) > 10 else 0
+    go(17, side); park(112, 130); assert go(17, 22 - side, (112, 130)), "Died on the last cut"
+    r.step(12)
+    assert r.ram("boss_state") == 3, f"No win at {g(14)}%"
+    assert g(14) >= 80
+    r.step(40); r.save_shot(f"{SHOTS}/28_chitin_bare.png")
+    wait_state(r, 6, 400)
+    assert r.ram("seals_broken") == 0x08
+    r.close()
+    print("[PASS] Chitin-Veil: queen stays inside the silk, 80% clears it -> Seal 4")
+
+    for how in ("line", "Kael"):
+        r = new_quest()
+        go_to_room(r, 1); enter_vault(r, 1); r.tap("A", 3, 30)
+        park(40, 60)
+        assert go(15, 14) and g(4) == 1
+        park(*((124, 190) if how == "line" else (g(2), g(3) - 8)))
+        r.step(3)
+        assert r.ram("boss_state") == 1, f"Touching {how} mid-cut did not kill"
+        wait_state(r, 3, 200)
+        assert r.ram("lives") == 2 and r.ram("seals_broken") == 0
+        r.close()
+    print("[PASS] Chitin-Veil: touching Kael or his open line is death, and costs a life")
+
+
+def verify_lives_and_air():
+    print("\n--- Lives, oxygen, Kael on foot ---")
+    line1 = lambda: "".join(chr(r.wram("hud_line1", i)) for i in range(32))
+    r = new_quest()
+    assert r.ram("lives") == 3 and "LIVES:3" in line1() and "YAW" not in line1()
+    r.set_ram("ow_calm", 255)
+    r.step(200)
+    assert r.ram("oxy") == 60, "Air drains inside the mech"
+    r.save_shot(f"{SHOTS}/29_hud_mech.png")
+    r.tap("SELECT", 3, 6)
+    assert r.ram("ow_mode") == 1 and r.ram("pilot_hp") == 3
+    r.step(20); r.save_shot(f"{SHOTS}/29_hud_foot.png")
+    assert [r.wram("hud_line1", 7 + i) for i in range(3)] == [4, 4, 4] and "O2" in line1() and "LIVES:3" in line1()
+
+    # Back in the cockpit the tank refills
+    pacify(r); r.step(600)
+    assert 48 <= r.ram("oxy") <= 51, f"Air after 10 s: {r.ram('oxy')}"
+    r.tap("SELECT", 3, 6)
+    assert r.ram("ow_mode") == 0 and r.ram("oxy") == 60
+
+    # 60 seconds on foot, then a life
+    r.tap("SELECT", 3, 6)
+    n = 0
+    while not r.ram("player_dead") and n < 4000:
+        r.step(1); n += 1; r.set_ram("ow_calm", 255)
+        if n == 3300:
+            r.save_shot(f"{SHOTS}/29_hud_low_air.png")
+    assert 3540 <= n <= 3660, f"Air lasted {n} frames"
+    r.step(30); wait_cinematic(r)
+    assert (r.ram("lives"), r.ram("ow_mode"), r.ram("oxy"), r.ram("pilot_hp"), r.ram("ow_room")) == (2, 0, 60, 3, 4)
+    print(f"[PASS] {n / 60:.0f} s of air on foot, refilled in the mech, running out costs a life")
+
+    # A boss visit brings a full tank back
+    go_to_room(r, 6); enter_vault(r, 6)
+    r.set_ram("oxy", 9); r.tap("B", 3, 20); wait_cinematic(r)
+    assert r.ram("ow_mode") == 1 and r.ram("oxy") >= 58 and r.ram("pilot_hp") == 3 and r.ram("lives") == 2
+    print("[PASS] Air and hearts full after a boss")
+
+    # Three hits on foot (even from the 2-damage crawlers) = one life
+    hits, hp = 0, 3
+    for _ in range(6000):
+        r.set_ram("ow_calm", 0); r.set_ram("invuln_tmr", 0); r.set_ram("oxy", 60)
+        f = foes(r)
+        if f:
+            place_player(r, max(30, min(220, f[0]["x"])), max(30, min(220, f[0]["y"])))
+        r.step(1)
+        if r.ram("pilot_hp") != hp:
+            assert hp - r.ram("pilot_hp") == 1, "One hit cost more than one heart"
+            hp = r.ram("pilot_hp"); hits += 1
+        if r.ram("player_dead"):
+            break
+    assert hits == 3 and r.ram("player_dead"), f"{hits} hits, hp {hp}"
+    assert r.ram("mech_hp") == 8, "Hits on foot hurt the mech"
+    r.step(30); wait_cinematic(r)
+    assert r.ram("lives") == 1 and r.ram("pilot_hp") == 3
+    print("[PASS] Three hearts on foot, separate from the mech")
+
+    # Last life -> game over -> title -> fresh quest
+    r.set_ram("mech_hp", 0); r.set_ram("player_dead", 1)
+    wait_state(r, 10, 400)
+    r.step(200); check_frame_not_blank(r.last_frame, "Game over"); r.save_shot(f"{SHOTS}/29_game_over.png")
+    r.tap("A", 3, 40)
+    assert r.ram("game_state") == 1, "Game over did not return to the title"
+    r.set_ram("seals_broken", 0x0F)
+    r.tap("A", 3, 30); wait_cinematic(r, 1200)
+    assert (r.ram("game_state"), r.ram("lives"), r.ram("seals_broken")) == (3, 3, 0)
+    r.close()
+
+    # The last life can also go inside a boss; practice never costs any
+    r = new_quest()
+    go_to_room(r, 1); enter_vault(r, 1); r.tap("A", 3, 30)
+    r.set_ram("lives", 1); r.set_ram("pl_hp", 0)
+    wait_state(r, 10, 200); r.close()
+    r = open_boss_select()
+    for _ in range(3):
+        r.tap("DOWN", 3, 4)
+    r.tap("A", 3, 30); r.tap("A", 3, 30)
+    before = r.ram("lives"); r.set_ram("pl_hp", 0)
+    wait_state(r, 9, 200); assert r.ram("lives") == before
+    r.close()
+    print("[PASS] Game over on the last life (field or boss) -> title -> new quest; Boss Select is free")
+
+
+def verify_victory_panels():
+    print("\n--- Victory panels ---")
+    seen = []
+    for boss in range(1, 9):
+        r = open_boss_select()
+        for _ in range(boss - 1):
+            r.tap("DOWN", 3, 4)
+        r.tap("A", 3, 30); r.tap("A", 3, 60)
+        for _ in range(600):                   # force the win; the fights have their own tests
+            if r.ram("game_state") == 6:
+                break
+            r.set_ram("pl_hp", 6); r.set_ram("boss_hp", 0); r.set_ram("boss_state", 3)
+            if not 0 < r.ram("boss_tmr") <= 20:
+                r.set_ram("boss_tmr", 5)
+            r.step(1)
+        assert r.ram("game_state") == 6, f"Boss {boss} never reached its victory panel"
+        r.step(330)
+        r.save_shot(f"{SHOTS}/30_victory_{boss}.png")
+        seen.append(r.last_frame[40:152, 88:248].astype(int))
+        r.close()
+    for i in range(8):
+        for j in range(i):
+            assert (abs(seen[i] - seen[j]).max(2) > 40).mean() > .15, f"Bosses {j + 1} and {i + 1} share a victory panel"
+    print("[PASS] Every Colossus has its own victory panel")
 
 
 def main():
@@ -903,6 +1275,11 @@ def main():
     verify_enemies()
     verify_boss_select()
     verify_star_duel()
+    verify_bastion()
+    verify_leviathan()
+    verify_chitin_veil()
+    verify_lives_and_air()
+    verify_victory_panels()
 
     print("\n=== ALL END-TO-END VERIFICATION CHECKS PASSED! ===")
 

@@ -523,57 +523,6 @@ def make_panel_vs_ferromaw():
     return quantize_panel(img, attr, pals, important_box=[(6,3,25,11),(1,10,11,15)])
 
 
-def make_panel_win_ferromaw():
-    """BOSS 1 VICTORY AFTERMATH: Bittersweet Shadow-of-the-Colossus manga panel!
-    Sunbeams break over silent Ferro-Maw wreckage as Kael holds up the glowing MAG-CLAW Core."""
-    W, H = 256, 128
-    img = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(img)
-
-    # Golden dawn halftone sky (healed Rust Canyon!)
-    draw_tile_aligned_halftone(img, 8, 8, 248, 48, "sparse", 1)
-    draw_tile_aligned_halftone(img, 8, 48, 248, 80, "checker", 2)
-    d.rectangle((8, 80, 247, 120), fill=1)
-
-    # Rising Sun behind canyon cliffs
-    d.ellipse((156, 18, 212, 74), fill=3, outline=2)
-
-    # Distant quiet wreckage of Ferro-Maw resting in the canyon
-    d.polygon([(120,116),(144,82),(188,78),(224,96),(244,116)], fill=0, outline=2)
-    d.polygon([(144,82),(114,96),(146,104)], fill=0, outline=3)  # silent broken drill
-    d.line((170,84,182,108), fill=1, width=2)
-    d.line((198,86,208,110), fill=1, width=2)
-
-    # Foreground cliff + Kael heroic silhouette holding up glowing MAG-CLAW crystal!
-    d.polygon([(8,120),(8,92),(102,102),(118,120)], fill=0, outline=2)
-    # Kael standing proud with flowing scarf
-    d.ellipse((46, 56, 62, 72), fill=2, outline=3)   # helmet
-    d.rectangle((54, 61, 61, 64), fill=3)            # visor
-    d.polygon([(44,72),(64,72),(68,100),(40,100)], fill=1, outline=3)  # torso
-    # Flowing scarf blowing left in canyon wind
-    d.polygon([(46,74),(18,68),(22,78),(46,82)], fill=3, outline=0)
-    # Raised arm holding glowing MAG-CLAW Core Crystal!
-    d.line((62,76,82,54), fill=3, width=4)
-    d.polygon([(84,38),(94,48),(84,58),(74,48)], fill=3, outline=2)  # crystal diamond
-
-    draw_panel_frame(d, W, H)
-
-    pals = [
-        [0x0F, 0x07, 0x27, 0x37],  # Healed golden dawn sky
-        [0x0F, 0x01, 0x21, 0x30],  # Kael blue-steel silhouette
-        [0x0F, 0x0C, 0x2C, 0x30],  # Glowing cyan MAG-CLAW core
-        [0x0F, 0x00, 0x10, 0x30],
-    ]
-    attr = [[0]*16 for _ in range(8)]
-    for by in range(3, 8):
-        for bx in range(1, 5):
-            attr[by][bx] = 1
-    for by in range(2, 5):
-        for bx in range(4, 7):
-            attr[by][bx] = 2
-    return quantize_panel(img, attr, pals, important_box=[(2,4,12,14),(14,5,28,14)])
-
-
 def make_panel_vs_hydrolith():
     """BOSS 2 MANGA CUT-IN: VS. HYDRO-LITH — Colossal nautilus conduit towering over flooded pipes!"""
     W, H = 256, 128
@@ -633,30 +582,14 @@ def make_panel_vs_monolithk():
 
 
 def make_panel_vs_chitinveil():
-    """BOSS 4 MANGA CUT-IN: VS. CHITIN-VEIL — Colossal Moth-Mantis behind geometric silk veil!"""
+    """BOSS 4 MANGA CUT-IN: VS. CHITIN-VEIL - the Loom Queen, the same portrait the fight uncovers."""
+    from tools.chitin_art import PALS, portrait
     W, H = 256, 128
     img = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(img)
-    draw_tile_aligned_halftone(img, 8, 8, 248, 120, "checker", 1)
-    # Huge sweeping moth wings
-    d.polygon([(128,62),(16,18),(28,108),(128,88)], fill=0, outline=3)
-    d.polygon([(128,62),(240,18),(228,108),(128,88)], fill=0, outline=3)
-    # Wing eye-spots
-    d.ellipse((46, 44, 82, 80), fill=2, outline=3)
-    d.ellipse((174, 44, 210, 80), fill=2, outline=3)
-    # Central Thorax & glowing compound eyes
-    d.ellipse((104, 26, 152, 104), fill=1, outline=3)
-    d.ellipse((110, 42, 126, 58), fill=3)
-    d.ellipse((130, 42, 146, 58), fill=3)
-    draw_panel_frame(d, W, H)
-    pals = [
-        [0x0F,0x04,0x24,0x30], [0x0F,0x09,0x2A,0x30],
-        [0x0F,0x03,0x14,0x30], [0x0F,0x00,0x10,0x30],
-    ]
-    attr = [[0]*16 for _ in range(8)]
-    for by in range(2, 6):
-        for bx in range(6, 10): attr[by][bx] = 1
-    return quantize_panel(img, attr, pals, max_tiles=116, important_box=[(6,2,24,12)])
+    full, attr = portrait()
+    img.paste(full.crop((0, 32, 256, 160)), (0, 0))
+    draw_panel_frame(ImageDraw.Draw(img), W, H)
+    return quantize_panel(img, [[max(0, v - 1) for v in row] for row in attr[2:10]], [PALS[1], PALS[2], PALS[3], [0x0F,0x00,0x10,0x30]], max_tiles=160, important_box=[(11,2,20,14), (4,4,9,9), (22,4,27,9)])
 
 
 def make_panel_vs_vexosiris():
@@ -688,108 +621,139 @@ def make_panel_vs_vexosiris():
 
 
 def make_panel_vs_solaris():
-    """BOSS 6 MANGA CUT-IN: VS. SOLARIS SERAPH — Six-winged mechanical angel & bullet mandala!"""
+    """BOSS 6 MANGA CUT-IN: VS. SOLARIS SERAPH - six wings spread, halo lit."""
+    from tools.solaris_art import seraph_shapes
     W, H = 256, 128
     img = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
-    # Starry stratosphere + Halo Ring
-    d.ellipse((74, 12, 182, 118), fill=0, outline=2)
-    d.ellipse((86, 24, 170, 106), fill=0, outline=1)
-    # Six mechanical feather-wings fanning outward
-    for wy in (26, 56, 86):
-        d.polygon([(114,56),(16,wy),(32,wy+18),(114,72)], fill=1, outline=3)
-        d.polygon([(142,56),(240,wy),(224,wy+18),(142,72)], fill=1, outline=3)
-    # Celestial Seraph Core
-    d.polygon([(128,22),(112,64),(128,106),(144,64)], fill=2, outline=3)
-    d.ellipse((120, 56, 136, 72), fill=3)
+    half, mask = Image.new("L", (128, H), 0), Image.new("L", (128, H), 0)
+    hd, md = ImageDraw.Draw(half), ImageDraw.Draw(mask)
+    k = 2.5
+    for col, kind, pts in _scaled(seraph_shapes(0), k, 128 - 24 * k, 12):
+        for dr, c in ((hd, col), (md, 255)):
+            (dr.ellipse if kind == 'o' else dr.polygon)(pts, fill=c)
+    img.paste(half, (0, 0), mask)
+    img.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (128, 0), mask.transpose(Image.FLIP_LEFT_RIGHT))
     draw_panel_frame(d, W, H)
     pals = [
-        [0x0F,0x01,0x2C,0x30], [0x0F,0x04,0x24,0x30],
-        [0x0F,0x07,0x27,0x37], [0x0F,0x00,0x10,0x30],
+        [0x0F,0x0C,0x2C,0x30], [0x0F,0x07,0x27,0x30],
+        [0x0F,0x01,0x2C,0x30], [0x0F,0x00,0x10,0x30],
     ]
     attr = [[0]*16 for _ in range(8)]
-    for by in range(2, 6):
-        for bx in range(6, 10): attr[by][bx] = 2
-    return quantize_panel(img, attr, pals, max_tiles=116, important_box=[(6,2,24,13)])
+    for by in range(0, 8):
+        for bx in range(7, 9): attr[by][bx] = 1
+    return quantize_panel(img, attr, pals, max_tiles=160, important_box=[(8,1,23,14), (0,0,31,1), (0,14,31,15), (0,0,1,15), (30,0,31,15)])
 
 
 def make_panel_vs_leviathan():
-    """BOSS 7 MANGA CUT-IN: VS. LEVIATHAN-07 — Colossal submarine sea-serpent jaws opening!"""
+    """BOSS 7 MANGA CUT-IN: VS. LEVIATHAN-07 - the serpent's head, jaws open, rising from the sea."""
+    from tools.leviathan_art import head_shapes
     W, H = 256, 128
     img = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
-    draw_tile_aligned_halftone(img, 8, 8, 248, 120, "hlines", 1)
-    # Massive breaching upper & lower armored jaws!
-    d.polygon([(16,32),(188,16),(244,54),(160,60),(28,52)], fill=2, outline=3)
-    d.polygon([(24,104),(172,116),(244,82),(160,76),(36,88)], fill=1, outline=3)
-    # Jagged metallic teeth
-    for tx in range(44, 156, 20):
-        d.polygon([(tx,52),(tx+8,66),(tx+16,52)], fill=3)
-        d.polygon([(tx,86),(tx+8,72),(tx+16,86)], fill=3)
-    # Glowing submarine porthole eyes
-    d.ellipse((178, 30, 206, 48), fill=3, outline=0)
+    for x in range(8, 248, 8):                      # swell behind the head, one tile wide
+        for y in (72, 88):
+            d.line((x, y + 3, x + 3, y), fill=1)
+            d.line((x + 4, y, x + 7, y + 3), fill=1)
+    half, mask = Image.new("L", (128, H), 0), Image.new("L", (128, H), 0)
+    hd, md = ImageDraw.Draw(half), ImageDraw.Draw(mask)
+    k = 2.6
+    for col, kind, pts in _scaled(head_shapes(1), k, 128 - 24 * k, 8):
+        for dr, c in ((hd, col), (md, 255)):
+            (dr.ellipse if kind == 'o' else dr.polygon)(pts, fill=c)
+    img.paste(half, (0, 0), mask)
+    img.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (128, 0), mask.transpose(Image.FLIP_LEFT_RIGHT))
+    d.rectangle((8, 112, 247, 119), fill=1)         # foam line in front of the chin
+    d.line((8, 112, 247, 112), fill=3)
     draw_panel_frame(d, W, H)
     pals = [
-        [0x0F,0x01,0x1C,0x30], [0x0F,0x06,0x16,0x27],
+        [0x0F,0x01,0x11,0x30], [0x0F,0x0C,0x1C,0x3C],
         [0x0F,0x0C,0x2C,0x30], [0x0F,0x00,0x10,0x30],
     ]
     attr = [[0]*16 for _ in range(8)]
-    for by in range(1, 4):
-        for bx in range(10, 14): attr[by][bx] = 1
-    return quantize_panel(img, attr, pals, max_tiles=116, important_box=[(2,2,28,13)])
+    for by in range(0, 7):
+        for bx in range(4, 12): attr[by][bx] = 1
+    return quantize_panel(img, attr, pals, max_tiles=160, important_box=[(8,1,23,13)])
+
+
+def _scaled(shapes, k, ox, oy):
+    """Enlarge sprite shapes (colour, polygon | ('o', x, y, r[, ry])) into panel space."""
+    out = []
+    for col, sh in shapes:
+        if sh[0] == 'o':
+            rx, ry = sh[3], sh[-1]
+            out.append((col, 'o', (ox + (sh[1] - rx) * k, oy + (sh[2] - ry) * k, ox + (sh[1] + rx) * k, oy + (sh[2] + ry) * k)))
+        else:
+            out.append((col, 'p', [(ox + x * k, oy + y * k) for x, y in sh]))
+    return out
 
 
 def make_panel_vs_kraal():
-    """BOSS 8 MANGA CUT-IN: VS. ARCHON KRAAL — Four-armed Dreadnought Tyrant on armored rails!"""
+    """BOSS 8 MANGA CUT-IN: VS. ARCHON KRAAL - his war-mech rising in front of the bastion furnace."""
+    from tools.bastion_art import kraal_shapes
     W, H = 256, 128
     img = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
-    draw_tile_aligned_halftone(img, 8, 8, 248, 120, "hlines", 1)
-    # Colossal horned Dreadnought shoulders & cockpit head
-    d.polygon([(44,120),(56,40),(96,26),(160,26),(200,40),(212,120)], fill=1, outline=3)
-    d.polygon([(96,30),(160,30),(148,74),(108,74)], fill=0, outline=3)
-    # Glowing crimson alien warlord visor
-    d.polygon([(104,46),(128,54),(152,46),(148,58),(128,64),(108,58)], fill=3)
-    # Twin shoulder gatling cannons
-    d.rectangle((20, 44, 56, 76), fill=2, outline=3)
-    d.rectangle((200, 44, 236, 76), fill=2, outline=3)
+    # Furnace bars either side
+    for x in range(16, 240, 16):
+        if x < 48 or x >= 208:
+            d.rectangle((x + 4, 16, x + 11, 111), fill=1)
+            d.rectangle((x + 4, 16, x + 6, 111), fill=2)
+    d.rectangle((8, 8, 247, 14), fill=1)
+    d.line((8, 15, 247, 15), fill=2)
+    half = Image.new("L", (128, H), 0)
+    mask = Image.new("L", (128, H), 0)
+    hd, md = ImageDraw.Draw(half), ImageDraw.Draw(mask)
+    k = 3
+    for col, kind, pts in _scaled(kraal_shapes(1), k, 128 - 24 * k, 16):
+        for dr, c in ((hd, col), (md, 255)):
+            (dr.ellipse if kind == 'o' else dr.polygon)(pts, fill=c)
+    img.paste(half, (0, 0), mask)
+    img.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (128, 0), mask.transpose(Image.FLIP_LEFT_RIGHT))
+    # Deck rail in front: hides the palette change on the bottom row
+    d.rectangle((0, 112, W, H), fill=0)
+    d.rectangle((8, 112, 247, 113), fill=3)
+    d.rectangle((8, 114, 247, 119), fill=1)
     draw_panel_frame(d, W, H)
     pals = [
-        [0x0F,0x06,0x16,0x30], [0x0F,0x07,0x27,0x30],
+        [0x0F,0x07,0x17,0x30], [0x0F,0x06,0x16,0x27],
         [0x0F,0x05,0x15,0x30], [0x0F,0x00,0x10,0x30],
     ]
     attr = [[0]*16 for _ in range(8)]
-    for by in range(2, 5):
-        for bx in range(6, 10): attr[by][bx] = 2
-    return quantize_panel(img, attr, pals, max_tiles=116, important_box=[(5,2,26,13)])
+    for by in range(1, 7):
+        for bx in range(3, 13): attr[by][bx] = 1
+    return quantize_panel(img, attr, pals, max_tiles=160, important_box=[(9,1,22,12)])
 
 
 def make_panel_vs_zorath():
-    """FINAL BOSS 9 MANGA CUT-IN: VS. ZORATH-IX, THE UNMAKER — Cosmic World-Eater Sovereign!"""
+    """FINAL BOSS 9 MANGA CUT-IN: VS. ZORATH-IX, THE UNMAKER - an eclipse with three eyes over Vespera."""
+    from tools.starduel_art import ENEMY
     W, H = 256, 128
     img = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
-    draw_tile_aligned_halftone(img, 8, 8, 248, 120, "sparse", 1)
-    # Jagged Cosmic Crown & Towering Eclipse Silhouette
-    d.ellipse((64, 14, 192, 122), fill=0, outline=3)
-    d.polygon([(128,8),(96,52),(128,40),(160,52)], fill=2, outline=3)
-    d.polygon([(68,26),(96,60),(56,74)], fill=1, outline=3)
-    d.polygon([(188,26),(160,60),(200,74)], fill=1, outline=3)
-    # Three burning cosmic eyes of the Unmaker!
-    d.polygon([(86,66),(112,58),(118,74),(92,76)], fill=3)
-    d.polygon([(170,66),(144,58),(138,74),(164,76)], fill=3)
-    d.ellipse((118, 34, 138, 52), fill=3, outline=0)
-    # Void rift core below
-    d.polygon([(108,88),(148,88),(128,116)], fill=2, outline=3)
+    # Stars on tile corners, and the limb of Vespera below
+    for tx, ty in ((2,2),(4,6),(6,3),(3,10),(27,2),(29,5),(25,4),(28,9),(8,1),(22,1),(5,8),(26,7)):
+        x, y = tx * 8 + 3, ty * 8 + 3
+        d.line((x - 1, y, x + 1, y), fill=3)
+        d.line((x, y - 1, x, y + 1), fill=3)
+    d.ellipse((-112, 112, 368, 640), fill=1)
+    d.arc((-112, 112, 368, 640), 180, 360, fill=3, width=2)
+    k = 3
+    for col, kind, pts in _scaled(ENEMY, k, 128, 64):
+        if kind == 'o':
+            d.ellipse(pts, fill=col)
+        else:
+            d.polygon(pts, fill=col)
+    d.rectangle((0, 124, W, H), fill=0)
     draw_panel_frame(d, W, H)
     pals = [
-        [0x0F,0x04,0x15,0x30], [0x0F,0x05,0x16,0x27],
+        [0x0F,0x01,0x21,0x30], [0x0F,0x04,0x24,0x38],
         [0x0F,0x03,0x24,0x30], [0x0F,0x00,0x10,0x30],
     ]
     attr = [[0]*16 for _ in range(8)]
-    for by in range(2, 6):
-        for bx in range(5, 11): attr[by][bx] = 1
-    return quantize_panel(img, attr, pals, max_tiles=116, important_box=[(6,1,25,13)])
+    for by in range(1, 7):
+        for bx in range(4, 12): attr[by][bx] = 1
+    return quantize_panel(img, attr, pals, max_tiles=160, important_box=[(9,2,22,12)])
 
 
 def make_panel_ending():

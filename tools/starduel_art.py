@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""COLOSSUS ZERO - Boss 8 STAR DUEL art, arenas & physics tables.
+"""COLOSSUS ZERO - Boss 9 STAR DUEL art, arenas & physics tables.
 
 Emits:
   gen/starduel_chr.inc     (BANK20 @ $A000: sprite CHR, 3 planets, 3 arena nametables)
-  gen/starduel_tables.inc  (BANK15 @ $8000: trig / gravity / orbit tables + tile ids)
+  gen/starduel_tables.inc  (BANK16 @ $8000: trig / gravity / orbit tables + tile ids)
 """
 import math
 import random
@@ -12,10 +12,10 @@ from tools.manga_art import rle_encode, encode_nes_tile
 
 SS = 16                       # supersampling per pixel
 
-# World geometry (shared with boss8_starduel.s through the .inc)
+# World geometry (shared with boss9_starduel.s through the .inc)
 WORLD_TOP, WORLD_H = 40, 192
 PLANET_X, PLANET_Y = 128, 136
-PLANET_R = 20.5               # ocean and lava worlds; sd_ship_rp / sd_bul_rp in boss8_starduel.s match it
+PLANET_R = 20.5               # ocean and lava worlds; sd_ship_rp / sd_bul_rp in boss9_starduel.s match it
 
 
 # ---------------------------------------------------------------- helpers
@@ -75,18 +75,17 @@ PLAYER = [
     (3, [(0, -8), (1.2, -4), (1.2, 1), (-1.2, 1), (-1.2, -4)]),
     (1, ('o', 0, 3.4, 1.3)),
 ]
-PRONG = [(2.6, -5), (3.2, -15.8), (5.6, -15.8), (9.6, -4), (9, 2)]
-PRONG_HI = [(4.2, -15), (5.4, -15), (8.2, -4), (6.6, -3)]
-POD = [(9, -2), (15, -1), (15.4, 6), (12.4, 11), (9, 10)]
-POD_HI = [(13, -.6), (14.8, -.2), (14.8, 6), (13, 8)]
+# Zorath-IX: an eclipse. Dark disc, burning rim, three crown spikes, two swept wings, three eyes.
+SCYTHE = [(6, -6), (13.6, -11.6), (15.6, -2), (14.6, 7), (9, 15.6), (10.4, 7), (8, 3)]
+SCYTHE_HI = [(13, -10.4), (15.2, -2), (14.4, 6), (10.4, 13), (13, 5), (13.6, -2)]
+SPIKE = [(2.6, -7), (6.6, -15), (7.6, -5)]
 ENEMY = [
-    (1, POD), (1, mirror(POD)), (3, POD_HI), (3, mirror(POD_HI)),
-    (2, PRONG), (2, mirror(PRONG)), (3, PRONG_HI), (3, mirror(PRONG_HI)),
-    (2, [(0, -9), (8, -4), (11, 4), (10, 12), (6, 15.5), (-6, 15.5), (-10, 12), (-11, 4), (-8, -4)]),
-    (1, [(0, -6.6), (6, -2.4), (8.6, 4), (7.8, 10.6), (5, 13.2), (-5, 13.2), (-7.8, 10.6), (-8.6, 4), (-6, -2.4)]),
-    (2, [(-1.4, -6), (1.4, -6), (1.4, 13), (-1.4, 13)]),
-    (2, ('o', 0, 2, 5.2)), (1, ('o', 0, 2, 3.8)), (3, ('o', 0, 2, 2.4)),
-    (3, [(3, 11.4), (6.4, 11.4), (6, 15.5), (3.4, 15.5)]), (3, [(-3, 11.4), (-6.4, 11.4), (-6, 15.5), (-3.4, 15.5)]),
+    (1, SCYTHE), (1, mirror(SCYTHE)), (2, SCYTHE_HI), (2, mirror(SCYTHE_HI)),
+    (2, SPIKE), (2, mirror(SPIKE)), (2, [(-3.4, -7), (0, -16), (3.4, -7)]), (3, [(-1.4, -9), (0, -15.6), (1.4, -9)]),
+    (1, [(-5, 7), (5, 7), (2.4, 15.6), (0, 12.6), (-2.4, 15.6)]), (2, [(-2.6, 8), (2.6, 8), (0, 12)]),
+    (2, ('o', 0, 0, 9.4)), (1, ('o', 0, .6, 7.8)),
+    (3, [(-6.4, -1.6), (-2, .8), (-2.6, 3), (-6.2, 1.4)]), (3, [(6.4, -1.6), (2, .8), (2.6, 3), (6.2, 1.4)]),
+    (3, ('o', 0, -3.4, 2.1)), (2, ('o', 0, -3.4, .8)),
 ]
 BOLT = [(2, [(-1.5, -3.8), (1.5, -3.8), (1.5, 3.8), (-1.5, 3.8)]), (3, [(-0.9, -3.8), (0.9, -3.8), (0.9, 1.5), (-0.9, 1.5)])]
 LANCE = [(1, [(-2.4, -4.6), (2.4, -4.6), (2.4, 4.6), (-2.4, 4.6)]), (3, [(-1.3, -5), (1.3, -5), (1.3, 5), (-1.3, 5)])]
@@ -291,7 +290,7 @@ def build_arena(idx, kind):
             nt[r][c + i] = ord(ch)
     text(1, 1, "KAEL")
     text(1, 12, f"ROUND {idx + 1}")
-    text(1, 26, "KRAAL")
+    text(1, 25, "ZORATH")
     nt[4] = [TB_LINE] * 32
 
     attr = bytearray(64)
@@ -392,7 +391,7 @@ def emit_starduel():
     preview([render_rotated(16, a, PLAYER) for a in ang] + [render_rotated(32, a, ENEMY) for a in ang],
             "gen/previews/starduel_ships.png")
     preview(planets, "gen/previews/starduel_planets.png")
-    print(f"  Boss 8 Star Duel        : {len(spr) // 16} sprite tiles | 3 arenas | {total}B in BANK20")
+    print(f"  Boss 9 Star Duel        : {len(spr) // 16} sprite tiles | 3 arenas | {total}B in BANK20")
 
 
 if __name__ == "__main__":

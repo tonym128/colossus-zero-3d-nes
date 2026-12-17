@@ -2,14 +2,19 @@
 ; COLOSSUS ZERO — BOSS 6: SOLARIS SERAPH (BANK13 @ $8000)
 ; Bullet Hell (Danmaku Platformer + Graze-Counter!) — Trance-Rave
 ; 16 simultaneous Danmaku Bullets (Spirals, Fans, Mandalas)!
+; Art and tables come from tools/solaris_art.py.
 ; Hold [A] for Focus Slow-Walk (4x4 core) & GRAZE bullets -> [B] Choir Counter!
 ; =====================================================================
 
 .segment "BANK13"
+.include "gen/solaris_tables.inc"
 
 B6_MAX_HP = 48
 ; ZP: b_var0 = graze_charge (0..20), b_var1 = spiral_angle (0..15), b_var2 = fire_tmr,
-;     b_var3 = seraph_x, b_var4 = seraph_dir
+;     b_var3 = seraph_x, b_var4 = seraph_dir, b_var5 = choir beam timer,
+;     b_var6 = graze charge shown on the HUD, b_var7 = sky (phase) shown
+b6_beamx = arena_grid       ; where the beam was sung from
+b6_beamy = arena_grid+1
 
 b6_init:
     lda #$00
@@ -17,35 +22,24 @@ b6_init:
     jsr ppu_off
     jsr clear_nametable
     jsr boss_load_shared_chr
+    ldx #$02
+@chr:
+    lda ss_chr_bg,x
+    sta MMC5_CHR_SP1,x
+    sta MMC5_CHR_BG1,x
+    dex
+    bpl @chr
+    lda #SS_CHR_SPR
+    sta MMC5_CHR_SP5
 
-    ldy #$00
-@pl: lda b6_pals,y
-    sta pal_buf,y
-    iny
-    cpy #32
-    bne @pl
-
-    lda PPUSTATUS
-    lda #$20
-    sta PPUADDR
-    lda #$21
-    sta PPUADDR
-    lda #<b6_hud1
-    sta ptr0
-    lda #>b6_hud1
-    sta ptr0+1
-    jsr ppu_write_str
-
-    lda PPUSTATUS
-    lda #$20
-    sta PPUADDR
-    lda #$41
-    sta PPUADDR
-    lda #<b6_hud2
-    sta ptr0
-    lda #>b6_hud2
-    sta ptr0+1
-    jsr ppu_write_str
+    ldx #15
+@pl:
+    lda ss_pals,x
+    sta pal_buf,x
+    lda b6_spr_pals,x
+    sta pal_buf+16,x
+    dex
+    bpl @pl
 
     lda PPUSTATUS
     lda #$20
@@ -57,18 +51,33 @@ b6_init:
 @dv: sta PPUDATA
     dex
     bne @dv
-
-    ; Starry Stratosphere + Ice Cathedral Balconies
+    ; The cathedral: 24 rows straight after the divider
+    lda #<ss_nt
+    sta ptr0
+    lda #>ss_nt
+    sta ptr0+1
+    ldx #$03
+    ldy #$00
+@nt:
+    lda (ptr0),y
+    sta PPUDATA
+    iny
+    bne @nt
+    inc ptr0+1
+    dex
+    bne @nt
     lda PPUSTATUS
     lda #$23
     sta PPUADDR
-    lda #$40
+    lda #$C0
     sta PPUADDR
-    lda #$79            ; Cathedral Ice Balcony floor
-    ldx #32
-@fl: sta PPUDATA
-    dex
-    bne @fl
+    ldx #$00
+@at:
+    lda ss_attr,x
+    sta PPUDATA
+    inx
+    cpx #64
+    bne @at
 
     lda #B6_MAX_HP
     sta boss_hp
@@ -80,6 +89,8 @@ b6_init:
     sta b_var1          ; angle
     sta b_var2          ; pattern timer
     sta b_var4
+    sta b_var5
+    sta b_var7
     sta pl_invuln
     sta pl_shoot_cd
     sta scroll_x
@@ -95,6 +106,8 @@ b6_init:
 @ho: sta pl_hp
     lda #$01
     sta hud_dirty
+    lda #$FF
+    sta b_var6
 
     ldx #15
     lda #$00
@@ -110,12 +123,19 @@ b6_init:
     jsr call_audio_play_song
     jmp ppu_on
 
-b6_pals:
-    .byte $0F,$01,$2C,$30,  $0F,$04,$24,$30,  $0F,$07,$27,$37,  $0F,$00,$10,$30
-    .byte $0F,$01,$21,$30,  $0F,$04,$24,$30,  $0F,$06,$27,$30,  $0F,$0C,$2C,$30
+b6_spr_pals:
+    .byte $0F,$01,$21,$30,  $0F,$07,$27,$30,  $0F,$06,$16,$38,  $0F,$0C,$2C,$30
 
-b6_hud1: .byte "KAEL:       SOLARIS:          ", 0
-b6_hud2: .byte "PH:1 HOLD A:FOCUS  B:CHOIR!   ", 0
+; Sky per phase: cathedral ice + window glass (3 + 3 colours)
+b6_sky:
+    .byte $01,$11,$21, $01,$03,$14      ; midnight
+    .byte $03,$13,$23, $04,$05,$15      ; dusk
+    .byte $06,$16,$26, $07,$06,$17      ; the sun burns through
+b6_sky_ix: .byte 0, 6, 12
+
+b6_hud1: .byte "KAEL:         SOLARIS:        "
+b6_hud2: .byte "CHOIR:                A:FOCUS "
+b6_sing: .byte "    B:SING! "
 
 ; 8-direction Danmaku velocity table (dx, dy) for crisp spiral & fan curtains!
 dan_vx_tbl: .byte $02, $02, $01, $00, $FF, $FE, $FE, $FF
@@ -134,6 +154,10 @@ b6_tick:
     beq @nh
     dec boss_hit_fl
 @nh:
+    lda b_var5
+    beq @nv
+    dec b_var5
+@nv:
     lda boss_state
     cmp #$03
     bne @alive
@@ -146,7 +170,9 @@ b6_tick:
     bne @dr
     lda #SFX_EXPLODE
     jsr call_audio_play_sfx
-@dr: jmp b6_draw_sprites
+@dr:
+    jsr b6_update_hud
+    jmp b6_draw_sprites
 
 @alive:
     ; 1. 8-Way Danmaku Movement (Hold A = 1px Focus Slow-Walk, Normal = 2px!)
@@ -219,6 +245,12 @@ b6_tick:
     bpl @cb_clr
     lda #14
     sta pl_shoot_cd
+    lda #20
+    sta b_var5
+    lda pl_x_lo
+    sta b6_beamx
+    lda pl_y
+    sta b6_beamy
     lda #$08
     jsr b6_damage_boss
     lda #SFX_COMPASS
@@ -475,78 +507,127 @@ b6_damage_boss:
     lda #SFX_EXPLODE
     jmp call_audio_play_sfx
 
+; One job per frame, so vblank never overruns
 b6_update_hud:
-    lda hud_dirty
-    bne @go
+    lda vram_len
+    beq @free
+@r: rts
+@free:
+    lda boss_phase          ; the sky turns with her temper
+    cmp b_var7
+    beq @bars
+    sta b_var7
+    tax
+    ldy b6_sky_ix,x
+    ldx #$00
+@sk:
+    lda b6_sky,y
+    sta pal_buf+1,x
+    lda b6_sky+3,y
+    sta pal_buf+5,x
+    iny
+    inx
+    cpx #$03
+    bne @sk
+    lda #$01
+    sta pal_dirty
     rts
-@go:
+@bars:
+    lda hud_dirty
+    beq @choir
     lda #$00
     sta hud_dirty
+    ldx #29
+@t1:
+    lda b6_hud1,x
+    sta vram_buf+3,x
+    dex
+    bpl @t1
     ldx #$00
-@kp: txa
-    pha
-    cmp pl_hp
-    bcc @kf
+@kp:
     lda #$0A
-    jmp @kq
-@kf: lda #$09
-@kq: sta tmp0
-    txa
-    clc
-    adc #$26
-    tay
-    ldx #$20
-    lda tmp0
-    jsr vram_queue_byte
-    pla
-    tax
+    cpx pl_hp
+    bcs @kq
+    lda #$09
+@kq:
+    sta vram_buf+8,x
     inx
-    cpx #$06
+    cpx max_pilot_hp
+    bcs @kd
+    cpx #$08
     bne @kp
-
-    lda boss_hp
-    clc
-    adc #$05
-    ldy #$00
-@d6: cmp #$06
-    bcc @d6o
+@kd:
+    lda boss_hp             ; pips of 6 HP
+    sta tmp0
+    ldx #$00
+@bp:
+    ldy #$0A
+    lda tmp0
+    beq @bq
+    dey
     sec
     sbc #$06
-    iny
-    jmp @d6
-@d6o:
-    sty ptr1
-    ldx #$00
-@bp: txa
-    pha
-    cmp ptr1
-    bcc @bf
-    lda #$0A
-    jmp @bq
-@bf: lda #$09
-@bq: sta tmp0
-    txa
-    clc
-    adc #$35
-    tay
-    ldx #$20
-    lda tmp0
-    jsr vram_queue_byte
-    pla
-    tax
+    bcs @bk
+    lda #$00
+@bk:
+    sta tmp0
+@bq:
+    tya
+    sta vram_buf+25,x
     inx
     cpx #$08
     bne @bp
+    lda #$21
+    bne @send
+@choir:
+    lda b_var0
+    cmp b_var6
+    beq @r
+    sta b_var6
+    ldx #29
+@t2:
+    lda b6_hud2,x
+    sta vram_buf+3,x
+    dex
+    bpl @t2
+    ldx #$00
+@cp:
+    lda #$0A
+    cpx b_var0
+    bcs @cq
+    lda #$09
+@cq:
+    sta vram_buf+9,x
+    inx
+    cpx #12
+    bne @cp
+    lda b_var0
+    cmp #12
+    bcc @c2
+    ldx #11
+@sg:
+    lda b6_sing,x
+    sta vram_buf+21,x
+    dex
+    bpl @sg
+@c2:
+    lda #$41
+@send:
+    sta vram_buf+1
+    lda #$20
+    sta vram_buf
+    lda #30
+    sta vram_buf+2
+    lda #$00
+    sta vram_buf+33
+    lda #33
+    sta vram_len
+    rts
 
-    lda boss_phase
-    clc
-    adc #'1'
-    ldx #$20
-    ldy #$44
-    jmp vram_queue_byte
-
+; =====================================================================
+; DRAW: Kael, shots and bullets first, so nothing lethal ever drops out
+; =====================================================================
 b6_draw_sprites:
-    ; 1. Kael + Glowing 4x4 Focus Graze Core Diamond!
     lda pl_invuln
     and #$04
     bne @sk
@@ -556,114 +637,239 @@ b6_draw_sprites:
     sta tmp1
     lda #$00
     sta tmp2
-    lda #$00
     ldy b_var0
     cpy #12
     bcc @kn
-    lda #$03            ; Choir Counter Ready glow!
+    lda #$03                ; choir ready: Kael glows
 @kn: sta tmp3
-    jsr oam_push_16x16
-    ; Show 4x4 Focus Hitbox Diamond when holding A!
+    ; The 4x4 core goes in front of him while focusing
     lda pad1
     and #BTN_A
-    beq @sk
+    beq @kb
+    lda tmp3
+    pha
     lda pl_x_lo
     clc
-    adc #$04
+    adc #$02
     sta tmp0
     lda pl_y
     clc
-    adc #$04
+    adc #$02
     sta tmp1
-    lda #$1E
+    lda #SS_CORE
     sta tmp2
-    lda #$03
+    lda #$02
     sta tmp3
     jsr oam_push
+    pla
+    sta tmp3
+    lda pl_x_lo
+    sta tmp0
+    lda pl_y
+    sta tmp1
+    lda #$00
+    sta tmp2
+@kb:
+    jsr oam_push_16x16
 @sk:
-    ; 2. Colossal SOLARIS SERAPH (Winged Core + Flanking Wing Generators!)
-    lda b_var3
-    sta tmp0
-    lda #52
-    sta tmp1
-    lda #$0C
-    sta tmp2
-    lda #$01
-    ldy boss_hit_fl
-    beq @sp
-    lda #$02
-@sp: sta tmp3
-    jsr oam_push_16x16
-    ; Left & Right Mechanical Angel Wings!
-    lda b_var3
+    ; Danmaku: stars and rings, twinkling
+    ldx #15
+@dl:
+    lda dan_act,x
+    beq @dn
+    lda dan_x,x
     sec
-    sbc #20
+    sbc #$04
     sta tmp0
-    lda #48
+    lda dan_y,x
+    sec
+    sbc #$04
     sta tmp1
-    lda #$10
+    txa
+    and #$01
+    asl a
     sta tmp2
-    lda #$03
-    sta tmp3
-    jsr oam_push_16x16
-    lda b_var3
+    lda frame_lo
+    lsr a
+    lsr a
+    lsr a
+    and #$01
+    ora tmp2
     clc
-    adc #20
-    sta tmp0
-    lda #48
-    sta tmp1
-    lda #$10
+    adc #SS_STAR
     sta tmp2
-    lda #$43
+    lda #$02
     sta tmp3
-    jsr oam_push_16x16
+    stx loop_i
+    jsr oam_push
+    ldx loop_i
+@dn:
+    dex
+    bpl @dl
 
-    ; 3. Player Shots
-    ldx #$00
-@bl: lda pb_act,x
+    ldx #$03
+@bl:
+    lda pb_act,x
     beq @bn
     lda pb_x_lo,x
     sta tmp0
     lda pb_y,x
     sta tmp1
-    lda #$2C
+    lda #SS_SHOT
     sta tmp2
     lda #$03
     sta tmp3
-    txa
-    pha
+    stx loop_i
     jsr oam_push
-    pla
-    tax
-@bn: inx
-    cpx #$04
-    bne @bl
+    ldx loop_i
+@bn:
+    dex
+    bpl @bl
 
-    ; 4. 16 High-Contrast Danmaku Star/Ring Bullets!
-    ldx #$00
-@dl: lda dan_act,x
-    bne @dl_on
-    jmp @dn
-@dl_on:
-    lda dan_x,x
-    sta tmp0
-    lda dan_y,x
+    ; Choir counter: a pillar of song, and a burst on the seraph
+    lda b_var5
+    beq @seraph
+    lda b6_beamy
+    sec
+    sbc #$08
     sta tmp1
-    txa
-    and #$01
-    clc
-    adc #$1C            ; alternating Star ($1C) & Ring ($1D) bullets!
+@bm:
+    lda b6_beamx
+    sta tmp0
+    lda #SS_BEAM
     sta tmp2
-    lda #$02
+    lda #$03
     sta tmp3
-    txa
-    pha
     jsr oam_push
-    pla
+    lda tmp0
+    clc
+    adc #$08
+    sta tmp0
+    lda #$43
+    sta tmp3
+    jsr oam_push
+    lda tmp1
+    sec
+    sbc #$08
+    sta tmp1
+    cmp #40
+    bcs @bm
+    lda b_var5
+    lsr a
+    lsr a
+    ldx b_var3
+    ldy #56
+    jsr b6_boom
+
+@seraph:
+    lda boss_state
+    cmp #$03
+    bne @wings
+    ; Falling apart: a blast every 8 frames, and she fades near the end
+    lda boss_tmr
+    lsr a
+    lsr a
+    lsr a
+    tay
+    lda b_var3
+    clc
+    adc b6_die_x,y
     tax
-@dn: inx
-    cpx #16
-    beq @d6_done
-    jmp @dl
-@d6_done:
+    lda b6_die_y,y
+    tay
+    lda boss_tmr
+    lsr a
+    and #$03
+    jsr b6_boom
+    lda boss_tmr
+    cmp #24
+    bcc @done
+    and #$02
+    beq @done
+@wings:
+    lda #SS_BODY0
+    sta ptr1
+    lda frame_lo
+    and #$10
+    beq @wf
+    lda #SS_BODY1
+    sta ptr1
+@wf:
+    lda #36
+    sta tmp1
+    lda #$05
+    sta tmp5
+@row:
+    ldx #$05
+@col:
+    stx loop_i
+    lda b_var3
+    clc
+    adc b6_col_x,x
+    sta tmp0
+    lda ptr1
+    clc
+    adc b6_col_t,x
+    sta tmp2
+    lda b6_col_a,x
+    ldy boss_hit_fl
+    beq @cs
+    and #$40
+    ora #$02
+@cs:
+    sta tmp3
+    jsr oam_push
+    ldx loop_i
+    dex
+    bpl @col
+    lda ptr1
+    clc
+    adc #$03
+    sta ptr1
+    lda tmp1
+    clc
+    adc #$08
+    sta tmp1
+    dec tmp5
+    bne @row
+@done:
     rts
+
+; 48 px wide, centred on seraph_x + 8 (where she fires from and is hit)
+b6_col_x: .byte <-16, <-8, 0, 8, 16, 24
+b6_col_t: .byte 0, 1, 2, 2, 1, 0
+b6_col_a: .byte $03, $03, $01, $41, $43, $43
+b6_die_x: .byte 0, 14, <-12, 8, <-4, 18, <-16, 4, 12, <-8
+b6_die_y: .byte 48, 60, 42, 64, 52, 44, 58, 50, 40, 62
+
+; 16x16 blast, frame A (0 = last), top left (X, Y)
+b6_boom:
+    and #$03
+    eor #$03
+    clc
+    adc #SS_BOOM
+    sta tmp2
+    stx tmp0
+    sty tmp1
+    lda #$01
+    jsr @one
+    lda tmp0
+    clc
+    adc #$08
+    sta tmp0
+    lda #$41
+    jsr @one
+    lda tmp1
+    clc
+    adc #$08
+    sta tmp1
+    lda #$C1
+    jsr @one
+    lda tmp0
+    sec
+    sbc #$08
+    sta tmp0
+    lda #$81
+@one:
+    sta tmp3
+    jmp oam_push

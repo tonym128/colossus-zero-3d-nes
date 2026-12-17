@@ -98,12 +98,12 @@ const BOSSES = [
   ["Ferro-Maw", "Platformer", "Quarry wyrm, Rust Canyon", "A drill with a spine, loose across a two-screen quarry. Shoot the glowing tail off piece by piece, drop crane crates on what’s left, then go for the head."],
   ["Hydro-Lith", "Pipe puzzle", "Sunken conduit, Aqueduct Basin", "Its shell is solid, so stop shooting. Rotate the steam pipes from boiler to gill while it lobs acid at your cursor, and cook it from the inside."],
   ["Monolith-K", "Orb popper", "Volcanic kiln, Caldera Rim", "Aim, swap, and match three crystal orbs to crack its crown. Every few shots the ceiling slams down a row."],
-  ["Chitin-Veil", "Territory slicer", "Loom queen, Sporewood", "Carve closed loops out of her silk until three quarters of it is gone. Get your open line touched by the stinger and you lose the cut, and some health."],
+  ["Chitin-Veil", "Territory slicer", "Loom queen, Sporewood", "Cut her out of her own silk, 80 percent of it, and uncover the queen underneath. She never leaves the silk that’s left, so every cut corners her a little more. Let her touch you or your line before it closes and you’re dead."],
   ["Vex-Osiris", "Ricochet sniper", "Prism archon, Glass Dunes", "Three eyes, and only one open at a time. Flip the prisms to bank your laser in. A ricochet hits three times as hard as a straight shot."],
-  ["Solaris Seraph", "Bullet hell", "Orbital choir, Cryo Ridge", "Let the bullets almost hit you. Every graze charges the Choir Counter, which clears the screen and takes a bite out of the seraph."],
-  ["Leviathan-07", "Boarding action", "Abyssal engine, Trench Shore", "Break the locks on its back from the surface. Then the fight moves inside, through the belly and down to a heart that’s still beating."],
-  ["Archon Kraal", "Space duel", "Warlord, Iron Bastion", "Ship against dreadnought, best of three, with gravity pulling at everything. An ocean world, a lava world, then a black hole. Raise your shield at the last instant to parry."],
-  ["Zorath-IX", "Finale", "The Unmaker, Ashen Hub", "Eight seals were holding this shut. Four phases, every trick you’ve learned, and falling pieces of reality."]
+  ["Solaris Seraph", "Bullet hell", "Orbital choir, Cryo Ridge", "A six-winged angel in an ice cathedral above the clouds. Let the bullets almost hit you. Every graze fills the choir, and a full choir sings a beam that clears the screen. The sky burns redder as she weakens."],
+  ["Leviathan-07", "Boarding action", "Abyssal engine, Trench Shore", "Shoot the locks off its back while the head dives at you. Then it swallows you. Climb above the acid to wreck the turbine in its belly, go deeper, and hit the heart in the moments it opens."],
+  ["Archon Kraal", "Arena shootout", "Warlord, Iron Bastion", "A war-mech in front of his own furnace. Nothing gets through until you smash both shield generators. Then come the mortars, then the rage, and then Aegis drops through the roof to help you finish it."],
+  ["Zorath-IX", "Space duel", "The Unmaker, Ashen Hub", "Eight seals were holding this shut. Ship against eclipse, best of three, with gravity pulling at everything: over Vespera, over Vespera on fire, then at the edge of the Null Rift. Raise your shield at the last instant to parry."]
 ];
 const list = $("#bosslist"), vid = $("#bossvid");
 function pickBoss(i, focus) {

@@ -14,7 +14,7 @@ import os
 from tools.manga_art import (
     rle_encode, encode_nes_tile,
     make_panel_intro1, make_panel_intro2, make_panel_intro3,
-    make_panel_title, make_panel_vs_ferromaw, make_panel_win_ferromaw,
+    make_panel_title, make_panel_vs_ferromaw,
     make_panel_vs_hydrolith, make_panel_vs_monolithk, make_panel_vs_chitinveil,
     make_panel_vs_vexosiris, make_panel_vs_solaris, make_panel_vs_leviathan,
     make_panel_vs_kraal, make_panel_vs_zorath, make_panel_ending,
@@ -70,6 +70,7 @@ FONT_5X7 = {
     '!': ["00100","00100","00100","00100","00100","00000","00100"],
     '"': ["01010","01010","00000","00000","00000","00000","00000"],
     '#': ["01010","11111","01010","01010","11111","01010","00000"],
+    '%': ["11001","11001","00010","00100","01000","10011","10011"],
     '\'':["00100","00100","01000","00000","00000","00000","00000"],
     '(': ["00010","00100","01000","01000","01000","00100","00010"],
     ')': ["01000","00100","00010","00010","00010","00100","01000"],
@@ -741,7 +742,6 @@ def main():
 
     with open("gen/manga_pack3.inc", "w") as f:
         f.write(emit_panel("panel_vs_ferromaw", make_panel_vs_ferromaw()))
-        f.write(emit_panel("panel_win_ferromaw", make_panel_win_ferromaw()))
 
     with open("gen/manga_pack4.inc", "w") as f:
         f.write(emit_panel("panel_vs_hydrolith", make_panel_vs_hydrolith()))
@@ -766,7 +766,7 @@ def main():
         f.write(fmt_bytes(b_bg_rle, "bosses_bg_chr_rle"))
         f.write(fmt_bytes(b_spr_rle, "bosses_spr_chr_rle"))
 
-    # 2c. Boss 8 Star Duel ships, planets, arenas & physics tables (BANK20 + BANK15)
+    # 2c. Boss 9 Star Duel ships, planets, arenas & physics tables (BANK20 + BANK15)
     emit_starduel()
 
     # 3. Overworld CHR + Sprites + 9 Interconnected Biome Rooms (BANK07)

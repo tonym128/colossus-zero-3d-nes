@@ -12,7 +12,8 @@ GEN_3D := gen/bg_chr_q0.bin gen/bg_chr_q1.bin gen/bg_chr_q2.bin gen/bg_chr_q3.bi
 GEN_ASSETS := gen/chr_rom.bin gen/ow3d_tables.inc gen/sound_data.inc \
               gen/platform_chr.inc gen/manga_pack1.inc gen/manga_pack2.inc \
               gen/manga_pack3.inc gen/manga_pack4.inc gen/manga_pack5.inc \
-              gen/manga_pack6.inc gen/starduel_nt.inc gen/starduel_tables.inc
+              gen/manga_pack6.inc gen/starduel_nt.inc gen/starduel_tables.inc \
+              gen/bastion_tables.inc gen/leviathan_tables.inc gen/chitin_tables.inc gen/solaris_tables.inc gen/victory.inc gen/victory_pages.inc
 
 all: $(GAME).nes
 

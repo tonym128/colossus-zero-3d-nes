@@ -174,7 +174,13 @@ main_loop:
     jmp @frame_done
 
 @chk_bsel:
+    cmp #STATE_BOSS_SELECT
+    bne @gameover
     jsr call_cinema_tick_boss_select
+    jmp @frame_done
+
+@gameover:
+    jsr call_cinema_tick_gameover
 
 @frame_done:
     jsr wait_frame
@@ -1035,6 +1041,19 @@ call_cinema_tick_ending:
     jsr bank_select_8000
     jmp cinema_tick_ending
 
+; The last life is gone (jump here from the top level of a tick)
+game_over:
+    lda #STATE_GAMEOVER
+    sta game_state
+    lda #BANK_CINEMA
+    jsr bank_select_8000
+    jmp cinema_init_gameover
+
+call_cinema_tick_gameover:
+    lda #BANK_CINEMA
+    jsr bank_select_8000
+    jmp cinema_tick_gameover
+
 call_ow_init:
     lda #BANK_OVERWORLD
     jsr bank_select_8000
@@ -1134,8 +1153,10 @@ boss_finish_victory:
 boss_finish_defeat:
     lda #$00
     sta hud_split_en
-    lda boss_select_mode
+    lda boss_select_mode    ; practice costs nothing
     bne @ret_bsel
+    dec lives
+    jeq game_over
     lda #STATE_OVERWORLD
     sta game_state
     jmp call_ow_init

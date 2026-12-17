@@ -37,7 +37,7 @@
 <main id="main">
 
 <section id="trailer" class="wrap">
-  <h2>67 seconds of <span class="nb">8-bit</span> violence</h2>
+  <h2>73 seconds of <span class="nb">8-bit</span> violence</h2>
   <video class="screen" controls playsinline preload="none" poster="img/shot-duel.webp" width="1024" height="960" src="video/trailer.mp4"></video>
   <p class="small">Every frame and every note comes from the game running on an emulated NES. An automated player is at the controls.</p>
 </section>
@@ -96,6 +96,16 @@
   </div>
 </section>
 
+<section id="lives" class="wrap split">
+  <div>
+    <h2>Three lives, sixty seconds of air</h2>
+    <p>You can’t enter a boss door in the mech. Climb out and you’re Kael: three hearts, a thin suit and one minute of oxygen.</p>
+    <p>Run dry and you lose a life. Same if the mech goes down, or a boss gets you. You have three for the whole quest.</p>
+    <p>Getting back into the cockpit refills your air. So does walking out of a boss fight.</p>
+  </div>
+  <video class="screen loop" muted loop playsinline preload="none" poster="img/foot-poster.webp" width="512" height="480" src="video/foot.mp4" aria-label="Kael runs back to the mech as the oxygen meter empties"></video>
+</section>
+
 <section id="bosses" class="wrap">
   <h2 class="pink">Boss select</h2>
   <p class="intro">Every boss rewrites the rules. You beat the first one by shooting it, the second by plumbing. All nine are on the title menu from the start, so you can skip straight to the fight.</p>
@@ -104,17 +114,34 @@
     <video class="screen loop" id="bossvid" muted loop playsinline preload="none" width="512" height="480"></video>
     <div id="bosstext" aria-live="polite"></div>
   </div>
+  <div class="acts after">
+    <figure>
+      <img src="img/after-queen.webp" width="248" height="119" loading="lazy" alt="Kael stands before the sleeping Loom Queen under a crescent moon">
+      <figcaption><h3>And then it’s quiet</h3><p>Every colossus you bring down gets its own last page.</p></figcaption>
+    </figure>
+    <figure>
+      <img src="img/after-vex.webp" width="248" height="119" loading="lazy" alt="Kael raises a prism before a cracked stone face with three closed eyes">
+      <figcaption><p>Vex-Osiris, three eyes shut. Three warlords still in the sky.</p></figcaption>
+    </figure>
+    <figure>
+      <img src="img/after-sea.webp" width="248" height="119" loading="lazy" alt="Kael watches the sun rise beside the head of Leviathan-07">
+      <figcaption><p>Sunrise on Trench Shore.</p></figcaption>
+    </figure>
+  </div>
 </section>
 
 <section id="shots" class="wrap">
   <h2>Straight off the screen</h2>
   <div class="shots">
     <button type="button"><img src="img/shot-drop.webp" width="256" height="240" loading="lazy" alt="Aegis descends on boosters while the world turns below"><span>The opening: a 720° orbital drop</span></button>
-    <button type="button"><img src="img/shot-blackhole.webp" width="256" height="240" loading="lazy" alt="Two ships circle a purple black hole"><span>Round three against Archon Kraal</span></button>
+    <button type="button"><img src="img/shot-duel.webp" width="256" height="240" loading="lazy" alt="Two ships trade fire around a small blue planet"><span>Zorath-IX, round one</span></button>
+    <button type="button"><img src="img/shot-veil.webp" width="256" height="240" loading="lazy" alt="A giant purple moth half uncovered beneath a veil of dark silk"><span>Cutting the Loom Queen loose</span></button>
+    <button type="button"><img src="img/shot-choir.webp" width="256" height="240" loading="lazy" alt="A white beam strikes a winged seraph before a rose window"><span>Solaris Seraph gets the choir</span></button>
+    <button type="button"><img src="img/shot-belly.webp" width="256" height="240" loading="lazy" alt="Kael on a ledge above rising green acid inside Leviathan-07"><span>Inside Leviathan-07, tide coming in</span></button>
+    <button type="button"><img src="img/shot-bastion.webp" width="256" height="240" loading="lazy" alt="Kael and the blue mech Aegis fight a red war-mech before a furnace"><span>Aegis joins the fight with Kraal</span></button>
     <button type="button"><img src="img/shot-quarry.webp" width="256" height="240" loading="lazy" alt="Kael shoots the glowing tail of a segmented quarry wyrm"><span>Ferro-Maw loses its tail</span></button>
     <button type="button"><img src="img/shot-alert.webp" width="256" height="240" loading="lazy" alt="Aegis opens fire on an attacking hound in the Ashen Hub"><span>A hound picks the wrong mech</span></button>
     <button type="button"><img src="img/shot-pop.webp" width="256" height="240" loading="lazy" alt="Crystal orbs packed under the stone crown of Monolith-K"><span>Popping Monolith-K’s crown</span></button>
-    <button type="button"><img src="img/shot-belly.webp" width="256" height="240" loading="lazy" alt="Kael fires upward inside the red belly of Leviathan-07"><span>Inside Leviathan-07</span></button>
   </div>
 </section>
 
@@ -164,6 +191,7 @@
     <tr><th scope="row">Select + ▲</th><td>Free camera on or off</td></tr>
     <tr><th scope="row">Select + ▼</th><td>Snap the camera behind you</td></tr>
     <tr><th scope="row">Start</th><td>Compass</td></tr>
+    <tr><th scope="row">O2</th><td>60 seconds on foot. Refill in the mech.</td></tr>
     <tr><th scope="row">Pink door</th><td>Boss. Go in on foot.</td></tr>
   </table>
 </section>

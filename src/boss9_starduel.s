@@ -1,11 +1,11 @@
 ; =====================================================================
-; COLOSSUS ZERO — BOSS 8: ARCHON KRAAL, "STAR DUEL" (BANK15 @ $8000)
+; COLOSSUS ZERO — FINAL BOSS 9: ZORATH-IX, "STAR DUEL" (BANK16 @ $8000)
 ; Star Control style inertial dogfight. Best of 3 rounds, one arena each:
-;   Round 1  Ocean world,  1 moon
-;   Round 2  Lava world,   2 moons
-;   Round 3  BLACK HOLE,   2 fast moons, brutal gravity
+;   Round 1  Vespera,       1 moon
+;   Round 2  Vespera burns, 2 moons
+;   Round 3  THE NULL RIFT, 2 fast moons, brutal gravity
 ;
-; Kael's Strider (16x16, 12-16 HP) vs Kraal's Dreadnought (32x32, 48 HP).
+; Kael's Strider (16x16, 12-16 HP) vs Zorath's eclipse form (32x32, 48 HP).
 ;   LEFT/RIGHT turn   UP thrust   DOWN snap 180   B fire   A shield
 ;   Raising the shield just before impact PARRIES shots into seekers.
 ;
@@ -15,9 +15,9 @@
 ; =====================================================================
 
 ; ---------------------------------------------------------------- tuning
-B8_MAX_HP   = 48
+B9_MAX_HP   = 48
 SD_ENERGY   = 64            ; full shield battery
-SD_RAGE_HP  = 16            ; Kraal enrages below this
+SD_RAGE_HP  = 16            ; Zorath enrages below this
 SD_PARRY    = 12            ; frames after raising the shield that reflect shots
 
 NPB = 7                     ; player bullet slots 0..6
@@ -28,7 +28,7 @@ BT_PULSE   = 1              ; types 1..4 belong to Kael
 BT_SPREAD  = 2
 BT_LANCE   = 3
 BT_SEEKER  = 4
-BT_GATLING = 5              ; types 5..8 belong to Kraal
+BT_GATLING = 5              ; types 5..8 belong to Zorath
 BT_PLASMA  = 6
 BT_MISSILE = 7
 BT_SHARD   = 8
@@ -53,7 +53,7 @@ sd_pwins    = ow_zp_base + 0          ; match score (survives between rounds)
 sd_ewins    = ow_zp_base + 1
 sd_oamst    = ow_zp_base + 2
 sd_round_zp = ow_zp_base + 3                ; --- everything below is cleared every round ---
-; Ships: index 0 = Kael, 1 = Kraal. Y axis arrays sit 4 bytes after X axis.
+; Ships: index 0 = Kael, 1 = Zorath. Y axis arrays sit 4 bytes after X axis.
 sh_xl       = ow_zp_base + 3
 sh_x        = ow_zp_base + 5
 sh_yl       = ow_zp_base + 7
@@ -73,8 +73,8 @@ sd_parry    = ow_zp_base + 31
 sd_over     = ow_zp_base + 32          ; overshield timer
 sd_wpn      = ow_zp_base + 33          ; 0 pulse, 1 spread, 2 lance, 3 seeker
 sd_ammo     = ow_zp_base + 34
-; Kraal brain
-e_ang       = ow_zp_base + 35          ; bearing Kraal -> Kael
+; Zorath brain
+e_ang       = ow_zp_base + 35          ; bearing Zorath -> Kael
 e_dist      = ow_zp_base + 36
 e_gat       = ow_zp_base + 37
 e_burst     = ow_zp_base + 38
@@ -150,7 +150,7 @@ ef_x    = dan_x
 ef_y    = dan_y
 ef_k    = dan_dx            ; 0 spark, 1 explosion
 
-.segment "BANK15"
+.segment "BANK16"
 .include "gen/starduel_tables.inc"
 
 ; =====================================================================
@@ -174,7 +174,7 @@ sd_zp_restore:
     bpl @lp
     rts
 
-b8_init:
+b9_init:
     jsr sd_zp_save
     lda #$00
     sta sd_pwins
@@ -290,7 +290,7 @@ sd_load_round:
     sta sh_ang+0
     lda #12
     sta sh_ang+1
-    lda #B8_MAX_HP
+    lda #B9_MAX_HP
     sta boss_hp
     lda max_pilot_hp
     bne @mh
@@ -345,7 +345,7 @@ sd_unpack:
 ; =====================================================================
 ; FRAME TICK
 ; =====================================================================
-b8_tick:
+b9_tick:
     lda boss_state
     beq sd_intro
     cmp #ST_KO
@@ -484,7 +484,7 @@ sd_ko_tick:
     bpl @rg
     jmp sd_common
 
-; X = loser (0 Kael, 1 Kraal)
+; X = loser (0 Kael, 1 Zorath)
 sd_ko:
     lda boss_state
     cmp #ST_FIGHT
@@ -731,7 +731,7 @@ sd_player_fire:
     jmp sd_sfx
 
 ; =====================================================================
-; KRAAL
+; ZORATH-IX
 ; =====================================================================
 sd_enemy:
     lda boss_hit_fl
@@ -1054,7 +1054,7 @@ sd_e_facing:
     cmp #$03
     rts
 
-; Spawn s_t at angle s_a from Kraal's hull edge
+; Spawn s_t at angle s_a from Zorath's hull edge
 sd_spawn_hull:
     ldx s_a
     lda sh_x+1
@@ -1615,7 +1615,7 @@ sd_hurt_player:
     sta pl_hp
 @x: rts
 
-; A = damage to Kraal
+; A = damage to Zorath
 sd_hurt_enemy:
     sta s_dmg
     lda boss_state
@@ -1856,7 +1856,7 @@ sd_bullet_step:
 @who:
     lda bu_t,x
     cmp #BT_GATLING
-    bcc @vs_kraal
+    bcc @vs_zorath
     ; --- Enemy fire vs Kael
     tay
     lda sd_bt_rad,y
@@ -1891,7 +1891,7 @@ sd_bullet_step:
 @x: rts
 
     ; --- Kael's fire vs missiles, then vs the dreadnought
-@vs_kraal:
+@vs_zorath:
     ldy #NB-1
 @ms:
     lda bu_t,y
@@ -2112,7 +2112,7 @@ sd_pickup:
     ldy #$01
     jsr sd_touch
     bcs @x
-    ; Kraal steals it: armour patch + deflector
+    ; Zorath steals it: armour patch + deflector
     lda #$00
     sta pk_type
     lda #100
@@ -2120,9 +2120,9 @@ sd_pickup:
     lda boss_hp
     clc
     adc #$03
-    cmp #B8_MAX_HP
+    cmp #B9_MAX_HP
     bcc @eh
-    lda #B8_MAX_HP
+    lda #B9_MAX_HP
 @eh:
     sta boss_hp
     lda hud_dirty
@@ -2497,10 +2497,10 @@ sd_h_top:                   ; win pips either side of ROUND n
 @e1:
     lda sd_ewins
     beq @e2
-    sty vram_buf+21
+    sty vram_buf+19
     cmp #$02
     bcc @e2
-    sty vram_buf+20
+    sty vram_buf+18
 @e2:
     jmp sd_pkt_end
 
@@ -2660,12 +2660,12 @@ sd_draw:
     jsr sd_ring
 @kdone:
 
-    ; --- Kraal
+    ; --- Zorath
     lda sd_hide
     cmp #$02
-    bne @kraal
+    bne @zorath
     jmp @edone
-@kraal:
+@zorath:
     ldy sh_ang+1
     lda sd_or_flip,y
     sta s_flip
@@ -3090,10 +3090,10 @@ sd_grav4_lo: .byte <sd_grav4, <(sd_grav4+96), <(sd_grav4+192)
 sd_grav4_hi: .byte >sd_grav4, >(sd_grav4+96), >(sd_grav4+192)
 
 sd_pals:
-    .byte $0F,$00,$10,$30,  $0F,$01,$11,$30,  $0F,$21,$2A,$30,  $0F,$21,$16,$30
-    .byte $0F,$11,$21,$30,  $0F,$06,$16,$27,  $0F,$00,$10,$30,  $0F,$16,$28,$30
+    .byte $0F,$00,$10,$30,  $0F,$01,$11,$30,  $0F,$21,$2A,$30,  $0F,$21,$24,$30
+    .byte $0F,$11,$21,$30,  $0F,$04,$24,$38,  $0F,$00,$10,$30,  $0F,$16,$28,$30
 sd_planet_pals:
-    .byte $0F,$02,$1A,$31,  $0F,$06,$16,$28,  $0F,$04,$14,$25
+    .byte $0F,$02,$1A,$31,  $0F,$06,$16,$28,  $0F,$0C,$1C,$2C
 
 ; Per round
 sd_moons:    .byte 1, 2, 2
@@ -3105,7 +3105,7 @@ sd_e_msl:    .byte 190, 150, 120
 sd_e_dashcd: .byte 200, 160, 120
 sd_e_acc:    .byte 9, 8, 7
 sd_e_shld:   .byte 70, 80, 90
-sd_e_veer:   .byte 66, 66, 76      ; Kraal starts steering round the planet / hole
+sd_e_veer:   .byte 66, 66, 76      ; Zorath starts steering round the planet / hole
 sd_e_deep:   .byte 42, 42, 52      ; ...and burns straight out of it
 sd_bul_rp:   .byte 21, 21, 12
 
@@ -3170,7 +3170,7 @@ sd_sfx_prio: .byte 0, 1,   1,   1,  1,   2,   5,   3,   1,   3,   3,   5,   4
 sd_hud_lo: .byte <sd_h_php, <sd_h_ehp, <sd_h_wpn, <sd_h_top, <sd_h_msg, <sd_h_hint, <sd_h_hnt2, <sd_h_en
 sd_hud_hi: .byte >sd_h_php, >sd_h_ehp, >sd_h_wpn, >sd_h_top, >sd_h_msg, >sd_h_hint, >sd_h_hnt2, >sd_h_en
 
-sd_top_str: .byte TB_PIP, TB_PIP, "    ROUND 1   ", " ", TB_PIP, TB_PIP
+sd_top_str: .byte TB_PIP, TB_PIP, "    ROUND 1  ", TB_PIP, TB_PIP, "  "
 
 sd_round_msg: .byte MSG_R1, MSG_R2, MSG_R3
 MSG_NONE  = 0
@@ -3192,16 +3192,16 @@ sd_msg_hi: .hibytes SD_MSGS
 sd_blank:  .byte "                            "
 ;                 0123456789012345
 sd_m1:     .byte "     FIGHT!     "
-sd_m2:     .byte "  OCEAN  WORLD  "
-sd_m3:     .byte "   LAVA WORLD   "
-sd_m4:     .byte "   BLACK HOLE   "
-sd_m5:     .byte " KRAAL CRIPPLED "
-sd_m6:     .byte "KRAAL DESTROYED!"
+sd_m2:     .byte "    VESPERA     "
+sd_m3:     .byte " VESPERA BURNS! "
+sd_m4:     .byte "  THE NULL RIFT "
+sd_m5:     .byte " ZORATH REELS!  "
+sd_m6:     .byte "ZORATH IS UNMADE"
 sd_m7:     .byte "  ROUND LOST... "
 sd_m8:     .byte " SHIP DESTROYED "
-sd_m9:     .byte "KRAAL: ENOUGH!!!"
+sd_m9:     .byte "I UNMAKE WORLDS!"
 sd_m10:    .byte "     PARRY!     "
-sd_m11:    .byte "KRAAL STOLE IT! "
+sd_m11:    .byte "ZORATH TOOK IT! "
 sd_m12:    .byte "  SPREAD SHOT!  "
 sd_m13:    .byte "   ION LANCE!   "
 sd_m14:    .byte " SEEKER SWARM!  "

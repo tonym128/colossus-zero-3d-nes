@@ -26,14 +26,14 @@ import make_assets as cz_assets
 from tools.manga_art import (
     rle_encode,
     make_panel_intro1, make_panel_intro2, make_panel_intro3,
-    make_panel_title, make_panel_vs_ferromaw, make_panel_win_ferromaw,
+    make_panel_title, make_panel_vs_ferromaw,
     make_panel_vs_hydrolith, make_panel_vs_monolithk, make_panel_vs_chitinveil,
     make_panel_vs_vexosiris, make_panel_vs_solaris, make_panel_vs_leviathan,
     make_panel_vs_kraal, make_panel_vs_zorath, make_panel_ending,
 )
 from tools.music_gen import nes_period_table, build_songs
 from tools.world_data import ROOMS
-from tools import starduel_art
+from tools import bastion_art, chitin_art, leviathan_art, solaris_art, starduel_art, victory_art
 
 # Reuse our 3D sprite renderer!
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -77,7 +77,7 @@ def make_4kb_spr_bank(spr_raw: bytes) -> bytes:
 
 def build_ow3d_hud_font_2kb() -> bytes:
     """2 KiB 3D Overworld Top HUD Font (banks $54..$55 in Quarter 3).
-    Includes HP pips ($01/$02), divider ($03), 8-way compass ($04..$0B),
+    Includes HP pips ($01/$02), divider ($03), heart + oxygen bubble ($04..$07),
     Colossus Zero Seal icons ($0C=unbroken, $0D=lit gold seal), and crisp 1px-shifted ASCII!
     """
     tiles = [bytes(16) for _ in range(128)]
@@ -90,18 +90,19 @@ def build_ow3d_hud_font_2kb() -> bytes:
     tiles[0x03] = pat_to_tile([
         "........","........","33333333","22222222","11111111","........","........","........"
     ])
-    compass = [
-        ["...33...","..3333..",".332233.","...22...","...22...","...11...","...11...","........"],
-        ["...3333.","....333.","...3233.","..22..3.",".22.....",".1......","........","........"],
-        ["........","....33..","....333.","11222333","11222333","....333.","....33..","........"],
-        ["........",".1......",".22.....","..22..3.","...3233.","....333.","...3333.","........"],
-        ["........","...11...","...11...","...22...","...22...",".332233.","..3333..","...33..."],
-        ["........","......1.",".....22.",".3..22..",".3323...",".333....",".3333...","........"],
-        ["........","..33....",".333....","33322211","33322211",".333....","..33....","........"],
-        [".3333...",".333....",".3323...",".3..22..",".....22.","......1.","........","........"],
-    ]
-    for i, pat in enumerate(compass):
-        tiles[0x04 + i] = pat_to_tile(pat)
+    # $04/$05 heart, $06/$07 oxygen bubble (full, empty)
+    tiles[0x04] = pat_to_tile([
+        "........",".33.33..","3223223.","3222223.",".32223..","..323...","...3....","........"
+    ])
+    tiles[0x05] = pat_to_tile([
+        "........",".11.11..","1..1..1.","1.....1.",".1...1..","..1.1...","...1....","........"
+    ])
+    tiles[0x06] = pat_to_tile([
+        "........","..333...",".32223..","3233223.","3232223.",".32223..","..333...","........"
+    ])
+    tiles[0x07] = pat_to_tile([
+        "........","..111...",".1...1..","1.....1.","1.....1.",".1...1..","..111...","........"
+    ])
     # $0C: Unbroken Seal Ring, $0D: Lit Gold Broken Seal (from Colossus Zero!)
     tiles[0x0C] = pat_to_tile([
         "...11...","..1..1..",".1....1.","1......1","1......1",".1....1.","..1..1..","...11..."
@@ -299,7 +300,7 @@ def main():
         ("panel_intro3",       make_panel_intro3()),
         ("panel_title",        make_panel_title()),
         ("panel_vs_ferromaw",  make_panel_vs_ferromaw()),
-        ("panel_win_ferromaw", make_panel_win_ferromaw()),
+        ("(free)",             {"chr": b""}),
         ("panel_vs_hydrolith", make_panel_vs_hydrolith()),
         ("panel_vs_monolithk", make_panel_vs_monolithk()),
         ("panel_vs_chitinveil",make_panel_vs_chitinveil()),
@@ -316,7 +317,7 @@ def main():
     pack_groups = [
         ("gen/manga_pack1.inc", [0, 1]),
         ("gen/manga_pack2.inc", [2, 3]),
-        ("gen/manga_pack3.inc", [4, 5]),
+        ("gen/manga_pack3.inc", [4]),                  # slot 5 is free: victories have their own scheme
         ("gen/manga_pack4.inc", [6, 7, 8]),
         ("gen/manga_pack5.inc", [9, 10, 11]),
         ("gen/manga_pack6.inc", [12, 13, 14]),
@@ -387,10 +388,14 @@ def main():
     assert len(q3) == Q3_BANK_BASE * 4096
 
     # Every 2D background set starts with the same 1 KB of font. The engine always maps
-    # the copy at $00, so the other 17 pages are free: Boss 8's Star Duel art lives there.
+    # the copy at $00, so the other 17 pages are free: the Star Duel and Iron Bastion art lives there.
     spare = [k * 4 for k in range(1, 18)]
     assert all(q3[p * 1024:(p + 1) * 1024] == q3[:1024] for p in spare)
+    # So are the empty tails of the boss and cinema tile sets, and the padding page.
+    spare += [p for p in (*range(0x41, 0x54), 0xAF) if not any(q3[p * 1024:(p + 1) * 1024])]
 
+    spare += [0x19, 0x1A, 0x1B]                        # the free panel slot
+    q3[0x19 * 1024:0x1C * 1024] = bytes(3 * 1024)
     def stash(data):
         pages = []
         for i in range(0, len(data), 1024):
@@ -400,20 +405,99 @@ def main():
         return pages
 
     sd_spr, sd_ids = starduel_art.build_sprites()
-    sd_spr_pages = stash(make_4kb_spr_bank(bytes(sd_spr)))
-    assert len(sd_spr) <= 4096
+    assert len(sd_spr) <= 3072
+    sd_spr_pages = stash(bytes(sd_spr).ljust(3072, b"\0"))
+    sd_spr_pages.append(sd_spr_pages[-1])              # fourth page is never drawn
     sd_bg_pages = []
     with open("gen/starduel_nt.inc", "w") as f:
         for i, kind in enumerate(("ocean", "lava", "hole")):
             chr_, nt, _ = starduel_art.build_arena(i, kind)
-            assert len(chr_) <= 4096 - 0x600
-            sd_bg_pages += stash(make_4kb_bg_bank(font_raw, bytes(chr_))[1024:])
+            assert len(chr_) <= 3072 - 0x600
+            pages = stash(make_4kb_bg_bank(font_raw, bytes(chr_))[1024:3072])
+            sd_bg_pages += pages + pages[-1:]          # tiles $C0+ are never used
             f.write(fmt_bytes(rle_encode(nt), f"sd_nt{i}_rle"))
     with open("gen/starduel_tables.inc", "w") as f:
         f.write(starduel_art.build_tables(sd_ids))
         f.write(fmt_bytes(bytes(sd_bg_pages), "sd_chr_bg"))
         f.write(fmt_bytes(bytes(sd_spr_pages), "sd_chr_spr"))
-    print(f"  Star Duel: {len(sd_spr) // 16} sprite tiles + 3 arenas, {len(spare)} spare 1 KB pages left")
+    print(f"  Star Duel: {len(sd_spr) // 16} sprite tiles + 3 arenas")
+
+    kb_spr, kb_ids, kb_half, kb_aegis = bastion_art.build_sprites()
+    kb_bg, kb_nt, _, kb_n = bastion_art.build_hall()
+    kb_bg_pages = stash(kb_bg.ljust(2048, b"\0"))
+    assert len(kb_spr) <= 1024
+    kb_spr_pages = stash(kb_spr.ljust(1024, b"\0")) * 2
+    assert len(kb_bg_pages) == 2
+    with open("gen/bastion_tables.inc", "w") as f:
+        f.write(bastion_art.build_tables(kb_ids, kb_half, kb_aegis, kb_nt))
+        f.write(fmt_bytes(bytes(kb_bg_pages), "kb_chr_bg"))
+        f.write(fmt_bytes(bytes(kb_spr_pages), "kb_chr_spr"))
+    print(f"  Iron Bastion: {len(kb_spr) // 16} sprite + {kb_n} BG tiles")
+
+    lv_spr, lv_ids, lv_head = leviathan_art.build_sprites()
+    lv_stages, lv_heart_open, lv_extra, _ = leviathan_art.build_stages()
+    assert len(lv_spr) <= 1024
+    lv_spr_page = stash(lv_spr.ljust(1024, b"\0"))
+    lv_bg_pages = [stash(c.ljust(2048, b"\0")) for c, _ in lv_stages]
+    lv_open_page = stash(lv_heart_open)
+    with open("gen/leviathan_tables.inc", "w") as f:
+        f.write(leviathan_art.build_tables(lv_ids, lv_head, lv_stages, lv_extra))
+        f.write(f"LV_CHR_SPR = ${lv_spr_page[0]:02X}\nLV_CHR_HEART = ${lv_bg_pages[2][1]:02X}\nLV_CHR_OPEN = ${lv_open_page[0]:02X}\n")
+        f.write(fmt_bytes(bytes(p for pp in lv_bg_pages for p in pp), "lv_chr_bg"))
+    print(f"  Leviathan: {len(lv_spr) // 16} sprite tiles + 3 stages")
+
+    cv_bg, cv_ids, cv_art, cv_attr, _ = chitin_art.build_field()
+    cv_spr, cv_sids = chitin_art.build_sprites()
+    cv_bg_pages = stash(make_4kb_bg_bank(font_raw, cv_bg)[1024:])       # font tail + tiles $60..$FF
+    cv_spr_page = stash(cv_spr.ljust(1024, b"\0"))
+    with open("gen/chitin_tables.inc", "w") as f:
+        f.write(chitin_art.build_tables(cv_ids, cv_sids, cv_art, cv_attr))
+        f.write(f"CV_CHR_SPR = ${cv_spr_page[0]:02X}\n")
+        f.write(fmt_bytes(bytes(cv_bg_pages), "cv_chr_bg"))
+    print(f"  Chitin-Veil: {len(cv_spr) // 16} sprite + {len(cv_bg) // 16} BG tiles")
+
+    ss_bg, ss_nt, ss_attr, _ = solaris_art.build_bg()
+    ss_spr, ss_ids = solaris_art.build_sprites()
+    ss_bg_pages = stash(make_4kb_bg_bank(font_raw, ss_bg)[1024:])
+    ss_spr_page = stash(ss_spr.ljust(1024, b"\0"))
+    with open("gen/solaris_tables.inc", "w") as f:
+        f.write(solaris_art.build_tables(ss_ids, ss_nt, ss_attr))
+        f.write(f"SS_CHR_SPR = ${ss_spr_page[0]:02X}\n")
+        f.write(fmt_bytes(bytes(ss_bg_pages), "ss_chr_bg"))
+    print(f"  Solaris Seraph: {len(ss_spr) // 16} sprite + {len(ss_bg) // 16} BG tiles, {len(spare)} spare 1 KB pages left")
+
+    # Victory panels: one page with the font tail and 32 shared tiles, then 88 tiles of their own in
+    # the space that is left: whole pages, the unused ends of cut-in panels, the unused last 24 tiles
+    # of enemy pages (tiles 0-39 there are all drawn, blank or not).
+    # $02/$03 belong to the font-only set, whose screens never show a tile above $5F.
+    vic_common, vics = victory_art.pack()
+    vic_page = stash(font_raw[0x400:0x600] + b"".join(vic_common))[0]
+    tails = []
+    for k, (_, p) in enumerate(panels_spec):
+        n = 0x60 + len(p["chr"]) // 16 - 0xC0
+        if 0 < n <= 20:
+            tails.append((k * 4 + 7, n))
+    tails.sort(key=lambda t: t[1])
+    assert len(tails) >= 4 and len(spare) >= 4, (tails, spare)
+    first = [(p, 0) for p in [2, 3] + spare[:4]] + tails[:2]
+    second = [(p, 40) for p in range(0x67, 0x6D)] + tails[2:4]
+    del spare[:4]
+    with open("gen/victory.inc", "w") as f:
+        for i, p in enumerate(vics):
+            (p2, s2), (p3, s3) = first[i], second[i]
+            room = 64 - s2
+            assert room + 64 - s3 >= len(p["chr"])
+            f.write(emit_panel_nt_only(f"panel_victory{i + 1}", dict(p, nt=bytes(
+                0x60 + t if k == "c" else 0x80 + s2 + t if t < room else 0xC0 + s3 + t - room for k, t in p["nt"]))))
+            for page, at, data in ((p2, s2, p["chr"][:room]), (p3, s3, p["chr"][room:])):
+                at = page * 1024 + at * 16
+                data = b"".join(data)
+                assert not any(q3[at:at + len(data)]), f"page ${page:02X} is in use"
+                q3[at:at + len(data)] = data
+    with open("gen/victory_pages.inc", "w") as f:
+        f.write(f"VIC_COMMON = ${vic_page:02X}\n")
+        f.write(fmt_bytes(bytes(p for p, _ in first), "vic_page2") + fmt_bytes(bytes(p for p, _ in second), "vic_page3"))
+    print(f"  8 victory panels, {len(spare)} spare 1 KB pages left")
 
     # Rest of Quarter 3: ExGrafix BG tiles for Room 8 (Trench Shore)
     with open("gen/bg_chr_q3.bin", "rb") as f:
