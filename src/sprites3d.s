@@ -124,6 +124,10 @@ project_3d_go:
     sta acc_hi
     SMUL_ACC tmp3, {proj_vx,x}
     SMUL_ACC tmp4, {proj_vy,x}
+    lda acc_lo          ; the same point at z = 10: its row is how near it stands
+    sta proj_b_lo
+    lda acc_hi
+    sta proj_b_hi
     lda #$00
     sec
     sbc tmp5
@@ -136,6 +140,17 @@ project_3d_go:
     tya
     adc #$00
     sta proj_v_hi
+    lda proj_b_lo
+    sta acc_lo
+    lda proj_b_hi
+    sta acc_hi
+    jsr asr6_acc
+    clc
+    adc #166
+    sta proj_b_lo
+    tya
+    adc #$00
+    sta proj_b_hi
 
     lda proj_fast       ; shots, effects and the camera have no use for depth
     jne @dep_done
@@ -202,13 +217,17 @@ project_3d_go:
     rts
 
 ; ---------------------------------------------------------------------
-; CHECK 3D DEPTH BUFFER IN WRAM ($7040..$73CF, 24x38 nibbles)
-; Inputs: ptr1=canvas U, ptr2=canvas V, tmp6=actor depth (0..15)
-; Returns: A = 1 if OCCLUDED, 0 if VISIBLE
+; OCCLUSION: is a point of actor loop_i hidden behind the scenery?
+; Each view tile holds a nibble from tools/render_9rooms.c: how far toward the camera
+; its scenery reaches, as a row on the z = 10 plane, occ_step[n] below the tile's top.
+; An upright actor is behind that scenery when its own row there (act_b) is smaller.
+; Inputs: ptr1 = canvas U, ptr2 = canvas V of the point; loop_i = actor
+; Returns: A = 1 if OCCLUDED, 0 if VISIBLE (Z flag set to match)
+; Uses: ptr0, tmp5, tmp7, X, Y
 ; ---------------------------------------------------------------------
 check_point_occluded:
     lda ptr1+1
-    bmi @vis
+    jmi @vis
     lda ptr1
     sta tmp7
     lda ptr1+1
@@ -220,11 +239,10 @@ check_point_occluded:
     ror tmp7
     lda tmp7
     cmp #VIEW_WT
-    bcs @vis
-    sta tmp7            ; tx (0..47)
+    jcs @vis            ; tx (0..47) in tmp7
 
     lda ptr2+1
-    bmi @vis
+    jmi @vis
     lda ptr2
     sta tmp5
     lda ptr2+1
@@ -236,10 +254,10 @@ check_point_occluded:
     ror tmp5
     lda tmp5
     cmp #VIEW_HT
-    bcs @vis
+    jcs @vis
     tax                 ; ty (0..37)
 
-    ; ptr0 = VIEW_WRAM_DEP ($7040) + row24[ty] + (tx >> 1)
+    ; ptr0 = VIEW_WRAM_DEP + row24[ty] + (tx >> 1)
     lda tmp7
     lsr a
     clc
@@ -258,32 +276,59 @@ check_point_occluded:
 
     ldy #$00
     lda (ptr0),y
-    ldx tmp7
-    txa
-    and #$01
-    beq @lo_nib
-    lda (ptr0),y
+    lsr tmp7            ; odd tx -> high nibble
+    bcc @lo_nib
     lsr a
     lsr a
     lsr a
     lsr a
-    jmp @cmp_dep
 @lo_nib:
-    lda (ptr0),y
     and #$0F
-@cmp_dep:
-    sta tmp5
-    lda tmp6
+    beq @vis            ; flat ground: in front of nothing
+    tay
+
+    ; reach = ty * 8 + occ_step[n]  (16-bit; ty * 8 fits in 9 bits)
+    lda #$00
+    sta tmp7
+    txa
+    asl a
+    asl a
+    asl a
+    rol tmp7
     clc
-    adc #$02            ; clean threshold for tall pillars, cliffs & boulders!
+    adc occ_step,y
+    sta tmp5
+    lda tmp7
+    adc #$00
+    sta tmp7
+
+    ; occluded when reach > act_b + OCC_SLACK
+    ldx loop_i
+    lda act_b_lo,x
+    clc
+    adc #OCC_SLACK
+    sta ptr0
+    lda act_b_hi,x
+    adc #$00
+    sta ptr0+1
+    lda ptr0
     cmp tmp5
-    bcc @occ
+    lda ptr0+1
+    sbc tmp7
+    bvc @nv
+    eor #$80
+@nv:
+    bmi @occ            ; act_b + slack < reach
 @vis:
     lda #$00
     rts
 @occ:
     lda #$01
     rts
+
+OCC_SLACK = 2           ; a little give, so sprites don't flicker on the line
+occ_step:               ; same table: OCC_STEP in tools/render_9rooms.c
+    .byte 0, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 128, 160
 
 ; Dynamic depth scale (1..4 across room foreground/background!)
 calc_sprite_scale:
@@ -853,6 +898,10 @@ store_actor_proj:
     sta act_v_lo,x
     lda proj_v_hi
     sta act_v_hi,x
+    lda proj_b_lo
+    sta act_b_lo,x
+    lda proj_b_hi
+    sta act_b_hi,x
     jsr calc_sprite_scale
     sta act_sc,x
     rts
@@ -877,6 +926,8 @@ swap_actors_x:
     SWAP_ARR act_pose
     SWAP_ARR act_flip
     SWAP_ARR act_shad_sy
+    SWAP_ARR act_b_lo
+    SWAP_ARR act_b_hi
     rts
 
 draw_actor_x:
@@ -996,18 +1047,10 @@ hound_tile_base:
     .byte $80, $C0, $01
 
 draw_grid_actor:
-    ldx loop_i
-    lda act_dep,x
-    sta tmp6
-
     lda #$00
     sta tmp4            ; r = 0..1
 @r_lp:
     ldx loop_i
-    lda act_u_lo,x
-    sta ptr1
-    lda act_u_hi,x
-    sta ptr1+1
     ldy tmp4
     beq @dv_top
     lda #$06
@@ -1024,18 +1067,43 @@ draw_grid_actor:
     sbc #$00
     sta ptr2+1
 
-    lda tmp4
-    pha
-    jsr check_point_occluded
-    sta tmp5
-    pla
-    sta tmp4
-    lda tmp5
-    bne @next_row
-
     lda #$00
     sta tmp3
 @c_lp:
+    ; test this 8x16 sprite on its own, at its centre
+    ldx loop_i
+    lda tmp3
+    asl a
+    asl a
+    asl a
+    clc
+    adc #$04
+    sec
+    sbc mul_b           ; column centre relative to the actor: c*8 + 4 - half width
+    sta tmp5
+    lda #$00
+    sbc #$00            ; sign extend (borrow -> $FF)
+    sta tmp7
+    lda act_u_lo,x
+    clc
+    adc tmp5
+    sta ptr1
+    lda act_u_hi,x
+    adc tmp7
+    sta ptr1+1
+    lda tmp3
+    pha
+    lda tmp4
+    pha
+    jsr check_point_occluded
+    tay
+    pla
+    sta tmp4
+    pla
+    sta tmp3
+    tya
+    bne @next_col
+
     ldx loop_i
     lda acc_hi
     and #$40
@@ -1086,12 +1154,11 @@ draw_grid_actor:
     jsr emit_oam_8x16
     pla
     sta tmp3
-
+@next_col:
     inc tmp3
     lda tmp3
     cmp mul_a
-    bne @c_lp
-@next_row:
+    jne @c_lp
     inc tmp4
     lda tmp4
     cmp #$02
@@ -1099,6 +1166,22 @@ draw_grid_actor:
     jmp @r_lp
 
 @emit_shadow:
+    ldx loop_i          ; no shadow when the feet are behind something
+    lda act_u_lo,x
+    sta ptr1
+    lda act_u_hi,x
+    sta ptr1+1
+    lda act_v_lo,x
+    sec
+    sbc #$02
+    sta ptr2
+    lda act_v_hi,x
+    sbc #$00
+    sta ptr2+1
+    jsr check_point_occluded
+    beq @shadow_vis
+    rts
+@shadow_vis:
     ldx loop_i
     lda act_sx,x
     sec

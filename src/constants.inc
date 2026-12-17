@@ -412,6 +412,8 @@ cine_star:      .res 1
 safe_x:         .res 1
 safe_y:         .res 1
 proj_fast:      .res 1   ; 1 = project_3d_point skips the depth calculation
+proj_b_lo:      .res 1   ; canvas row of the point dropped to z = 10 (how near it is)
+proj_b_hi:      .res 1
 
 ; Overworld enemies (src/enemies.s)
 en_slot:        .res 1
@@ -600,13 +602,15 @@ act_sc:         .res MAX_ACTORS
 act_pose:       .res MAX_ACTORS
 act_flip:       .res MAX_ACTORS
 act_shad_sy:    .res MAX_ACTORS
+act_b_lo:       .res MAX_ACTORS
+act_b_hi:       .res MAX_ACTORS
 act_count:      .res 1
-wram_pad1:      .res (256 - 16 - 64 - 61)
+wram_pad1:      .res (256 - 16 - 64 - 71)
 
 ; $6200..$73CF (4,560 bytes): Decompressed Active 3D View (NT + ExRAM + Depth)!
 VIEW_WRAM_NT    = $6200     ; 48 x 38 = 1,824 bytes ($6200..$691F)
 VIEW_WRAM_EX    = $6920     ; 48 x 38 = 1,824 bytes ($6920..$703F)
-VIEW_WRAM_DEP   = $7040     ; 24 x 38 =   912 bytes ($7040..$73CF)
+VIEW_WRAM_DEP   = $7040     ; 24 x 38 =   912 bytes ($7040..$73CF), occlusion nibbles
 view_wram_buf:  .res 4608   ; $6200..$73FF
 
 ; $7400..$79FF (1,536 bytes): Active Room 32x32 Heightmap + 32x32 Nibble Collision!

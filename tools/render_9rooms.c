@@ -57,6 +57,9 @@
 
 typedef struct { uint8_t r, g, b; } RGB;
 
+/* Occlusion steps in pixels, rounded down when stored (same table: occ_step in src/sprites3d.s) */
+static const int OCC_STEP[16] = { 0, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 128, 160 };
+
 /* Full authentic NES 2C02 64-color NTSC RGB palette */
 static const RGB NES_PAL[64] = {
     { 84, 84, 84},{  0, 30,116},{  8, 16,144},{ 48,  0,136},{ 68,  0,100},{ 92,  0, 48},{ 84,  4,  0},{ 60, 24,  0},
@@ -895,9 +898,11 @@ typedef struct {
     float   ss_z[SS_W * SS_H];
     uint8_t ss_oid[SS_W * SS_H];
     uint8_t ss_titan[SS_W * SS_H]; /* 1 = boss entrance surface */
+    float   ss_base[SS_W * SS_H];  /* screen v of the surface point dropped to the z = 10 plane */
     uint8_t fb_rgb[VIEW_W * VIEW_H * 3];
     uint8_t fb_titan[VIEW_W * VIEW_H];
     float   fb_z[VIEW_W * VIEW_H];
+    float   fb_base[VIEW_W * VIEW_H];
     float   fb_grad[VIEW_W * VIEW_H];
 } RenderCtx;
 
@@ -967,6 +972,8 @@ static void render_view_ssaa(RenderCtx *ctx, int ridx, int yaw_idx) {
                         float wx = w0*tr->v0.x + w1*tr->v1.x + w2*tr->v2.x;
                         float wy = w0*tr->v0.y + w1*tr->v1.y + w2*tr->v2.y;
                         float wz = w0*tr->v0.z + w1*tr->v1.z + w2*tr->v2.z;
+                        /* Screen row (1x) of this point dropped to the z = 10 plane: how near it is */
+                        ctx->ss_base[idx] = V0 + CAM_SCALE * (-st * (wx - 128.0f) + ct * (wy - 128.0f)) * se;
 
                         /* Smooth interpolated vertex normal */
                         float nx = w0*tr->n0.x + w1*tr->n1.x + w2*tr->n2.x;
@@ -1138,7 +1145,7 @@ static void render_view_ssaa(RenderCtx *ctx, int ridx, int yaw_idx) {
     /* === 2x2 BOX DOWNSAMPLE (768x608 -> 384x304) === */
     for (int py = 0; py < VIEW_H; py++) {
         for (int px = 0; px < VIEW_W; px++) {
-            float r = 0, g = 0, b = 0, zmax = -1e9f;
+            float r = 0, g = 0, b = 0, zmax = -1e9f, base = -1e9f;
             int cnt = 0, titan = 0;
             for (int sy = 0; sy < 2; sy++) {
                 for (int sx = 0; sx < 2; sx++) {
@@ -1147,13 +1154,14 @@ static void render_view_ssaa(RenderCtx *ctx, int ridx, int yaw_idx) {
                     g += ctx->ss_rgb[si*3 + 1];
                     b += ctx->ss_rgb[si*3 + 2];
                     titan += ctx->ss_titan[si];
-                    if (ctx->ss_z[si] > zmax) zmax = ctx->ss_z[si];
+                    if (ctx->ss_z[si] > zmax) { zmax = ctx->ss_z[si]; base = ctx->ss_base[si]; }
                     if (ctx->ss_z[si] > -1e8f) cnt++;
                 }
             }
             int di = py * VIEW_W + px;
             ctx->fb_titan[di] = (titan >= 2);
             ctx->fb_z[di] = (cnt > 0) ? zmax : -1e9f;
+            ctx->fb_base[di] = (cnt > 0) ? base : -1e9f;
             int ir = (int)(r * 0.25f + 0.5f), ig = (int)(g * 0.25f + 0.5f), ib = (int)(b * 0.25f + 0.5f);
             if (ir > 255) ir = 255; if (ig > 255) ig = 255; if (ib > 255) ib = 255;
             ctx->fb_rgb[di*3 + 0] = (uint8_t)ir;
@@ -1329,22 +1337,25 @@ static void encode_view_pixels(const RenderCtx *ctx, int ridx, EncodedView *out)
                 out->chr[tidx][row + 8] = p1;
             }
 
-            float zs[64]; int nz = 0;
+            /* Occlusion: how far toward the camera this tile's scenery reaches, measured on the
+             * ground plane. An upright sprite whose feet are further back than that is behind it.
+             * Stored as a 4-bit step of OCC_STEP below the tile's top row (0 = never in front). */
+            float bs[64]; int nb = 0;
             for (int ly = 0; ly < 8; ly++)
                 for (int lx = 0; lx < 8; lx++) {
-                    float z = ctx->fb_z[(ty*8 + ly)*VIEW_W + (tx*8 + lx)];
-                    if (z > -1e8f) zs[nz++] = z;
+                    float bv = ctx->fb_base[(ty*8 + ly)*VIEW_W + (tx*8 + lx)];
+                    if (bv > -1e8f) bs[nb++] = bv;
                 }
             uint8_t dq = 0;
-            if (nz > 0) {
-                for (int i = 1; i < nz; i++) {
-                    float key = zs[i]; int j = i - 1;
-                    while (j >= 0 && zs[j] > key) { zs[j+1] = zs[j]; j--; }
-                    zs[j+1] = key;
+            if (nb > 0) {
+                for (int i = 1; i < nb; i++) {
+                    float key = bs[i]; int j = i - 1;
+                    while (j >= 0 && bs[j] > key) { bs[j+1] = bs[j]; j--; }
+                    bs[j+1] = key;
                 }
-                int q = (int)floorf((zs[nz/2] + 160.0f) * 14.0f / 320.0f) + 1;
-                if (q < 1) q = 1; if (q > 15) q = 15;
-                dq = (uint8_t)q;
+                float off = bs[nb / 2] - (float)(ty * 8);   /* median: most of the tile must be in front */
+                for (int q = 15; q > 0; q--)
+                    if (off >= (float)OCC_STEP[q]) { dq = (uint8_t)q; break; }
             }
             out->pal[tidx] = (uint8_t)best_p;
             out->dep[tidx] = dq;
