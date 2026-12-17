@@ -16,6 +16,12 @@ Python 3 with `numpy` and `Pillow`.
 
 The Mesen core is expected at `/usr/lib/libretro/mesen_libretro.so`.
 
+## Credits
+
+The pre-rendered 3D overworld was inspired by Benj Edwards' post on
+[BX3D](https://www.bxfoundry.com/bx3d/), his 3D engine for the NES at BX Foundry. The code here is
+our own; the idea of pre-rendering views into shared tiles for an MMC5 cartridge is his.
+
 ## Layout
 
 - `src/` - 6502 assembly: engine, overworld, enemies, cinematics and one file per boss

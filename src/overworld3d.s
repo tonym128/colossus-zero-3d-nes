@@ -7,6 +7,9 @@
 ;   - Aegis Mech <-> On-Foot Pilot Kael (SELECT tap), Parked Mech Persistence
 ;   - All 9 Boss Vault Locks, Dossier Memorials, Pilot Shrine, Mag-Claw Chasm,
 ;     Healed Biome Palettes & Cross-Screen 3D Resonance Compass (START)!
+;
+; Inspired by Benj Edwards' BX3D engine for the NES (BX Foundry):
+;   https://www.bxfoundry.com/bx3d/
 ; =====================================================================
 
 .segment "BANK06"

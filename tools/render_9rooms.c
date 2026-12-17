@@ -12,6 +12,9 @@
  *      (eliminating flat-surface speckle while preserving crisp lighting ramps).
  *   4. Perceptual luminance + edge-weighted tile quantizer with 3-pass bucketed
  *      Lloyd (K-Means) refinement + reserved solid-black Tile 0 (16,384 tiles/quarter).
+ *
+ * Pre-rendering every view into a shared tile set was inspired by Benj Edwards'
+ * BX3D engine for the NES (BX Foundry): https://www.bxfoundry.com/bx3d/
  */
 #include <stdio.h>
 #include <stdlib.h>

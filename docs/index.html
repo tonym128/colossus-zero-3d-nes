@@ -161,6 +161,7 @@
       <p>The NES can’t draw 3D. So the hard part happens before the cartridge boots: every biome is modelled as a real 3D scene and rendered from 24 directions, then cut into 8×8 tiles the console can show.</p>
       <p>That makes 216 views built from 54,272 background tiles. The MMC5, the most capable mapper Nintendo put in a cartridge, lets every tile pick its own graphics bank and palette, and the game streams in the next view as you turn.</p>
       <p>The rest is over 20,000 lines of 6502 assembly in a 2 MB ROM: half code and maps, half graphics.</p>
+      <p>The idea comes from <a href="https://www.bxfoundry.com/bx3d/">BX3D</a>, Benj Edwards’ 3D engine for the NES at BX Foundry. It showed that pre-rendered views, cut into a shared set of tiles and pieced together by an MMC5 cartridge, could give the NES a 3D world.</p>
       <p><a href="https://github.com/tonym128/colossus-zero-3d-nes">Read the source on GitHub</a></p>
     </div>
     <figure>
@@ -199,7 +200,7 @@
 </main>
 
 <footer class="wrap">
-  <p>Colossus Zero 3D is an independent homebrew game. It is not affiliated with or endorsed by Nintendo.</p>
+  <p>Colossus Zero 3D is an independent homebrew game. It is not affiliated with or endorsed by Nintendo. The 3D overworld was inspired by Benj Edwards’ <a href="https://www.bxfoundry.com/bx3d/">BX3D engine</a> at BX Foundry.</p>
   <p><a href="https://github.com/tonym128/colossus-zero-3d-nes">Source</a> <a href="https://github.com/tonym128/colossus-zero-3d-nes/releases">All releases</a></p>
 </footer>
 
