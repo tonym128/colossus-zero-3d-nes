@@ -1,4 +1,4 @@
-# Build output (run `make`; needs ../colossus_zero alongside for the 2D art)
+# Build output (run `make`)
 *.o
 *.nes
 *.map

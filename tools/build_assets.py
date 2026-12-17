@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 # Import Colossus Zero's authentic music generator!
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../colossus_zero")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from tools.music_gen import nes_period_table, build_songs
 
 os.makedirs("gen/previews", exist_ok=True)

@@ -30,7 +30,7 @@ gen/render_9rooms: tools/render_9rooms.c
 $(GEN_3D) &: gen/render_9rooms
 	./gen/render_9rooms
 
-$(GEN_ASSETS) &: tools/build_full_assets.py tools/build_assets.py $(GEN_3D)
+$(GEN_ASSETS) &: $(wildcard tools/*.py) $(GEN_3D)
 	python3 tools/build_full_assets.py
 
 test: $(GAME).nes

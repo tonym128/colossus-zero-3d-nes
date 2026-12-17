@@ -4,7 +4,7 @@ COLOSSUS ZERO 3D — Master Full-Game MMC5 Asset Compiler
 
 Combines:
   - All 3 x 256 KiB 3D Overworld ExGrafix BG Quarters (bg_chr_q0..q2.bin)
-  - All 15 Manga Panels, Shared Font, Boss 1 Quarry & Bosses 2-9 CHR from ../colossus_zero
+  - All 15 Manga Panels, Shared Font, Boss 1 Quarry & Bosses 2-9 CHR (tools/make_assets.py & friends)
   - 3D Scaled & Rotated Sprites (Aegis Mech, Pilot Kael, Rust-Hounds, FX) + 3D HUD Font
   -> Single 1024 KiB MMC5 CHR-ROM (gen/chr_rom.bin)!
 
@@ -18,9 +18,10 @@ import math
 import os
 import sys
 
-# Import original Colossus Zero asset builders!
-CZ_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../colossus_zero"))
-sys.path.insert(0, CZ_DIR)
+# 2D art, music & world data: make_assets.py, manga_art.py, music_gen.py, world_data.py and
+# starduel_art.py are copies of the original Colossus Zero generators (imported as `tools.x`).
+TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.dirname(TOOLS_DIR), TOOLS_DIR]
 import make_assets as cz_assets
 from tools.manga_art import (
     rle_encode,
@@ -249,7 +250,7 @@ def write_ow3d_tables_inc():
         f.write(fmt_tbl("yaw_deg_str", deg_bytes))
         f.write(fmt_tbl("room_en_pal", room_en_pal))
 
-        # 9-Room Metadata matching ../colossus_zero/tools/world_data.py!
+        # 9-Room Metadata matching tools/world_data.py!
         f.write("\n; === 9 INTERCONNECTED 3D BIOME ROOMS ===\n")
         f.write("room_pal_lo:\n    .byte " + ",".join(f"<room{i}_pal" for i in range(9)) + "\n")
         f.write("room_pal_hi:\n    .byte " + ",".join(f">room{i}_pal" for i in range(9)) + "\n")
