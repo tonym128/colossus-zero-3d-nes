@@ -365,11 +365,17 @@ render_3d_sprites:
     lda act_sc,x
     asl a
     sta tmp5
+    lda ow_mode         ; parked: stand still (walk_anim is Kael's while on foot)
+    beq @m_walk
+    lda #$00
+    beq @m_fr
+@m_walk:
     lda walk_anim
     lsr a
     lsr a
     lsr a
     and #$01
+@m_fr:
     ora tmp5
     clc
     adc #CHR_MECH_BASE

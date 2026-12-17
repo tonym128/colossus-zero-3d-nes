@@ -394,6 +394,32 @@ def verify_safe_spawns():
     print("[PASS] Player can walk in all directions after every room entry and vault exit")
 
 
+def verify_parked_mech():
+    """The mech animates while driven, and stands still while Kael walks around outside."""
+    def frames_seen(r):
+        seen = set()
+        r.hold(["LEFT"])
+        for _ in range(40):
+            pacify(r)
+            r.step(1)
+            seen.add(r.ram("spr_bank_mech"))
+        r.hold([])
+        return seen
+
+    r = new_quest()
+    assert len(frames_seen(r)) >= 2, "Mech must animate while it is driven"
+    place_player(r, 128, 128)
+    r.step(4)
+    r.tap("SELECT", 3, 6)
+    assert r.ram("ow_mode") == 1
+    x, anim = r.ram("pilot_x"), r.ram("walk_anim")
+    seen = frames_seen(r)
+    assert r.ram("pilot_x") != x and r.ram("walk_anim") != anim, "Kael did not walk"
+    assert len(seen) == 1, f"Parked mech is walking: {seen}"
+    r.close()
+    print("[PASS] Parked mech stands still while Kael walks")
+
+
 def open_boss_select():
     r = MesenRunner(ROM)
     r.step(20)
@@ -837,6 +863,7 @@ def main():
     r3.close()
 
     verify_safe_spawns()
+    verify_parked_mech()
     verify_enemies()
     verify_boss_select()
     verify_star_duel()
