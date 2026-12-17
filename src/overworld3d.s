@@ -426,22 +426,10 @@ ow_load_room:
     lda #BANK_OW_ASSETS
     jsr bank_select_A000
     ldx ow_room
-    cpx #$06
-    bne @norm_pal
-    lda seals_broken
-    and #SEAL_FERROMAW
-    beq @norm_pal
-    lda #<room6_pal_healed
-    sta ptr0
-    lda #>room6_pal_healed
-    sta ptr0+1
-    jmp @cp_bpal
-@norm_pal:
     lda room_pal_lo,x
     sta ptr0
     lda room_pal_hi,x
     sta ptr0+1
-@cp_bpal:
     ldy #$00
 @bp_lp:
     lda (ptr0),y
@@ -449,6 +437,20 @@ ow_load_room:
     iny
     cpy #16
     bne @bp_lp
+    ; Healed Rust Canyon recolours the ground and cliffs (BG0, BG1) only:
+    ; BG2 is the room's bridge palette and BG3 the vault pulse
+    cpx #$06
+    bne @pal_done
+    lda seals_broken
+    and #SEAL_FERROMAW
+    beq @pal_done
+    ldy #$07
+@heal_lp:
+    lda room6_pal_healed,y
+    sta pal_buf,y
+    dey
+    bpl @heal_lp
+@pal_done:
 
     ; Heal Vault palette (BG3) to calm emerald if this room's boss is defeated!
     ldx ow_room
@@ -2536,13 +2538,8 @@ animate_biome_palette:
     sta pal_buf+11
     jmp @anim_vault
 @chk_r1:
-    cpx #$01            ; Sporewood: bioluminescent spore pulse!
-    bne @chk_wat
-    lda anim_spore_c2,y
-    sta pal_buf+10
-    lda anim_spore_c3,y
-    sta pal_buf+11
-    jmp @anim_vault
+    cpx #$01            ; Sporewood: BG2 is the grass/rock bridge (tools/render_9rooms.c), so it stays still
+    jeq @anim_vault
 @chk_wat:
     cpx #$03            ; Aqueduct Basin: shimmering canal water!
     beq @do_wat
@@ -2616,8 +2613,6 @@ animate_biome_palette:
 
 anim_lava_c2:  .byte $27, $16, $27, $28
 anim_lava_c3:  .byte $37, $27, $37, $38
-anim_spore_c2: .byte $1B, $2B, $1B, $1A
-anim_spore_c3: .byte $2B, $3B, $2B, $2A
 anim_water_c2: .byte $12, $11, $21, $12
 anim_water_c3: .byte $21, $2C, $3C, $21
 anim_cryo_c3:  .byte $32, $30, $32, $22

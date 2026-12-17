@@ -500,6 +500,19 @@ static char sample_grid(int ridx, float wx, float wy) {
     return ROOMS[ridx].grid[my][mx];
 }
 
+/* Palettes the views are encoded with: the room's design palettes, except that the free slots
+ * of BG2 are chosen by optimize_bridge_palette() (written to gen/views_dir.inc). */
+static uint8_t g_pal[NUM_ROOMS][16];
+
+/* BG2 slots the game leaves alone (bit c = colour c). The others are animated by
+ * animate_biome_palette in src/overworld3d.s: lava/water cycle colours 2-3, the glint colour 3.
+ * Sporewood's BG2 is not animated: it is the bridge between grass and rock there. */
+static const uint8_t BG2_FREE[NUM_ROOMS] = { 0x2, 0xE, 0x6, 0x2, 0x6, 0x6, 0x6, 0x6, 0x2 };
+
+/* A tile takes BG2 only when it is this much better than BG0/BG1: whole surfaces keep one hue,
+ * and BG2 goes to the accents and the tiles where two materials meet. */
+#define BG2_BIAS        0.5f
+
 static void pal_rgb(int ridx, int p, int c, float *rr, float *gg, float *bb) {
     RGB rgb = NES_PAL[ROOMS[ridx].pal[p * 4 + c] & 0x3F];
     *rr = (float)rgb.r; *gg = (float)rgb.g; *bb = (float)rgb.b;
@@ -1278,7 +1291,7 @@ static void encode_view_pixels(const RenderCtx *ctx, int ridx, EncodedView *out)
     RGB bpals[4][4];
     for (int p = 0; p < 4; p++)
         for (int c = 0; c < 4; c++)
-            bpals[p][c] = NES_PAL[ROOMS[ridx].pal[p*4 + c] & 0x3F];
+            bpals[p][c] = NES_PAL[g_pal[ridx][p*4 + c] & 0x3F];
 
     for (int ty = 0; ty < VIEW_HT; ty++) {
         for (int tx = 0; tx < VIEW_WT; tx++) {
@@ -1321,6 +1334,7 @@ static void encode_view_pixels(const RenderCtx *ctx, int ridx, EncodedView *out)
                         err += cdist(r0, g0, b0, bpals[p][bc]);
                     }
                 }
+                if (p == 2) err = (int64_t)((float)err / BG2_BIAS);
                 if (err < best_err) { best_err = err; best_p = p; memcpy(best_px, cur_px, 64); }
             }
 
@@ -1674,7 +1688,7 @@ static void save_preview_ppm(const char *path, int ridx, int local_v) {
                 for (int col = 0; col < 8; col++) {
                     int sh = 7 - col;
                     int c = ((b0 >> sh) & 1) | (((b1 >> sh) & 1) << 1);
-                    RGB rgb = NES_PAL[ROOMS[ridx].pal[pal*4 + c] & 0x3F];
+                    RGB rgb = NES_PAL[g_pal[ridx][pal*4 + c] & 0x3F];
                     int o = ((ty*8 + row)*VIEW_W + (tx*8 + col)) * 3;
                     img[o] = rgb.r; img[o+1] = rgb.g; img[o+2] = rgb.b;
                 }
@@ -1688,6 +1702,126 @@ static void save_preview_ppm(const char *path, int ridx, int local_v) {
 /* =========================================================================
  * FAST 6502 LZSS + RLE COMPRESSOR
  * ========================================================================= */
+/* =========================================================================
+ * BRIDGE PALETTE: choose BG2's free colours from what the room really shows.
+ * A tile can only use one 3-colour palette, so where grass meets rock the other
+ * material used to fall to black. BG2 is picked to cover those tiles (and the
+ * room's accents) as well as possible, judged on a few sample angles.
+ * Error of a pixel = distance to the nearest dithered mix of two palette colours.
+ * ========================================================================= */
+#define BR_SAMPLES 4
+static float br_err(const float *px, int n, const float cols[4][3]) {
+    float sum = 0.0f;
+    for (int k = 0; k < n; k++) {
+        const float *x = px + k * 3;
+        float best = 1e30f;
+        for (int i = 0; i < 4; i++)
+            for (int j = i; j < 4; j++) {
+                float ab[3], L = 0.0f, t = 0.0f, d = 0.0f;
+                for (int c = 0; c < 3; c++) { ab[c] = cols[j][c] - cols[i][c]; L += ab[c] * ab[c]; }
+                if (L > 0.0f) {
+                    for (int c = 0; c < 3; c++) t += (x[c] - cols[i][c]) * ab[c];
+                    t /= L; if (t < 0.0f) t = 0.0f; if (t > 1.0f) t = 1.0f;
+                }
+                for (int c = 0; c < 3; c++) { float e = x[c] - (cols[i][c] + t * ab[c]); d += e * e; }
+                d += 0.15f * L * t * (1.0f - t);          /* dithering is a little noisy */
+                if (d < best) best = d;
+            }
+        sum += best;
+    }
+    return sum;
+}
+
+static void br_cols(const uint8_t *pal4, float cols[4][3]) {
+    static const float W[3] = { 1.41421f, 2.0f, 1.73205f };   /* eye weights, as cdist() */
+    for (int i = 0; i < 4; i++) {
+        RGB c = NES_PAL[pal4[i] & 0x3F];
+        cols[i][0] = c.r * W[0]; cols[i][1] = c.g * W[1]; cols[i][2] = c.b * W[2];
+    }
+}
+
+static void optimize_bridge_palette(int ridx) {
+    static const float W[3] = { 1.41421f, 2.0f, 1.73205f };
+    int cap = BR_SAMPLES * VIEW_TILES;
+    float *tp = (float *)malloc((size_t)cap * 64 * 3 * sizeof(float));
+    uint8_t *use = (uint8_t *)calloc(cap, 1);
+    int nt = 0;
+
+    #pragma omp parallel
+    {
+        RenderCtx *ctx = (RenderCtx *)malloc(sizeof(RenderCtx));
+        #pragma omp for schedule(dynamic, 1)
+        for (int s = 0; s < BR_SAMPLES; s++) {
+            render_view_ssaa(ctx, ridx, 1 + s * (NUM_YAW / BR_SAMPLES));
+            for (int t = 0; t < VIEW_TILES; t++) {
+                int tx = t % VIEW_WT, ty = t / VIEW_WT, lit = 0, titan = 0;
+                for (int k = 0; k < 64; k++) {
+                    int pi = (ty * 8 + k / 8) * VIEW_W + tx * 8 + k % 8;
+                    lit += ctx->fb_z[pi] > -1e8f;
+                    titan += ctx->fb_titan[pi];
+                }
+                int slot = s * VIEW_TILES + t;
+                use[slot] = lit && !titan;                    /* not empty sky, not a boss door (BG3) */
+                if (!use[slot]) continue;
+                for (int k = 0; k < 64; k++) {
+                    int pi = (ty * 8 + k / 8) * VIEW_W + tx * 8 + k % 8;
+                    for (int c = 0; c < 3; c++) tp[((size_t)slot * 64 + k) * 3 + c] = ctx->fb_rgb[pi * 3 + c] * W[c];
+                }
+            }
+        }
+        free(ctx);
+    }
+
+    for (int i = 0; i < cap; i++)                     /* pack the used tiles, in a fixed order */
+        if (use[i]) {
+            if (i != nt) memmove(tp + (size_t)nt * 192, tp + (size_t)i * 192, 192 * sizeof(float));
+            nt++;
+        }
+    free(use);
+    float *e01 = (float *)malloc(nt * sizeof(float));
+    float cols0[4][3], cols1[4][3];
+    br_cols(&g_pal[ridx][0], cols0);
+    br_cols(&g_pal[ridx][4], cols1);
+    #pragma omp parallel for schedule(static)
+    for (int t = 0; t < nt; t++) {
+        float a = br_err(tp + (size_t)t * 192, 64, cols0), b = br_err(tp + (size_t)t * 192, 64, cols1);
+        e01[t] = a < b ? a : b;
+    }
+
+    uint8_t *p2 = &g_pal[ridx][8];
+    uint8_t before[4]; memcpy(before, p2, 4);
+    double best_total = -1.0;
+    for (int sweep = 0; sweep < 3; sweep++) {
+        int changed = 0;
+        for (int slot = 1; slot < 4; slot++) {
+            if (!(BG2_FREE[ridx] & (1 << slot))) continue;
+            double tot[64];
+            #pragma omp parallel for schedule(dynamic, 1)
+            for (int cand = 0; cand < 64; cand++) {
+                tot[cand] = -1.0;
+                if ((cand & 0x0F) >= 0x0D) continue;          /* the blacks and the "blacker than black" $0D */
+                uint8_t q[4]; memcpy(q, p2, 4); q[slot] = (uint8_t)cand;
+                float cols2[4][3]; br_cols(q, cols2);
+                double sum = 0.0;
+                for (int t = 0; t < nt; t++) {
+                    float e2 = br_err(tp + (size_t)t * 192, 64, cols2);
+                    sum += (e2 < BG2_BIAS * e01[t]) ? e2 : e01[t];
+                }
+                tot[cand] = sum;
+            }
+            int bc = p2[slot];
+            for (int cand = 0; cand < 64; cand++)
+                if (tot[cand] >= 0.0 && tot[cand] < tot[bc] - 1e-6) bc = cand;
+            if (bc != p2[slot]) { p2[slot] = (uint8_t)bc; changed = 1; }
+            best_total = tot[bc];
+        }
+        if (!changed) break;
+    }
+    printf("  Room %d BG2 %02X %02X %02X -> %02X %02X %02X (%d sample tiles, error %.0f)\n", ridx,
+           before[1], before[2], before[3], p2[1], p2[2], p2[3], nt, best_total / 1e6);
+    free(e01); free(tp);
+}
+
 static int lz_compress(const uint8_t *src, int len, uint8_t *dst) {
     int i = 0, o = 0;
     uint8_t lit[128];
@@ -1769,6 +1903,7 @@ int main(void) {
     const int grp_tile_base[4] = { 0, 0, 0, Q3_TILE_BASE };
 
     EncodedView *enc_batch = (EncodedView *)malloc(NUM_YAW * sizeof(EncodedView));
+    for (int r = 0; r < NUM_ROOMS; r++) memcpy(g_pal[r], ROOMS[r].pal, 16);
 
     for (int grp = 0; grp < 4; grp++) {
         memset(g_ht, -1, sizeof(g_ht));
@@ -1782,6 +1917,7 @@ int main(void) {
             int ridx = grp_rooms[ri];
             build_room_3d(ridx);
             build_shadow_map();
+            optimize_bridge_palette(ridx);
 
             /* Parallel 2x2 SSAA rendering + encoding across all 24 yaw angles! */
             #pragma omp parallel
@@ -1950,7 +2086,7 @@ int main(void) {
         for (int r = 0; r < NUM_ROOMS; r++) {
             fprintf(f, "room%d_pal:\n    .byte ", r);
             for (int i = 0; i < 16; i++)
-                fprintf(f, "$%02X%s", ROOMS[r].pal[i], i < 15 ? "," : "\n");
+                fprintf(f, "$%02X%s", g_pal[r][i], i < 15 ? "," : "\n");
         }
 
         fprintf(f, "view_lz_bank:\n");
