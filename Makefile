@@ -5,6 +5,7 @@ LD65 ?= ld65
 CC   ?= gcc
 RETROARCH ?= retroarch
 NES_CORE  ?= /usr/lib/libretro/mesen_libretro.so
+EMCC ?= $(shell command -v emcc || echo /usr/lib/emscripten/emcc)
 
 SRC := $(wildcard src/*.s src/*.inc)
 GEN_3D := gen/bg_chr_q0.bin gen/bg_chr_q1.bin gen/bg_chr_q2.bin gen/bg_chr_q3.bin \
@@ -40,7 +41,19 @@ test: $(GAME).nes
 run: $(GAME).nes
 	$(RETROARCH) -L $(NES_CORE) $<
 
+# The website's built-in emulator (emu/README.md) and the ROM it plays
+EMU_SRC := emu/emu.c emu/apu.cpp emu/NesApu.cpp $(wildcard emu/*.h) emu/agnes.c
+EMU_EXPORTS := _emu_rom,_emu_start,_emu_frame,_emu_pixels,_emu_audio,_emu_pcm
+
+site: docs/play/emu.js $(GAME).nes
+	cp $(GAME).nes docs/play/$(GAME).nes
+
+docs/play/emu.js: $(EMU_SRC)
+	$(EMCC) -O3 -Wall -Iemu emu/emu.c emu/apu.cpp emu/NesApu.cpp -o $@ \
+	    -sMODULARIZE -sEXPORT_NAME=NesEmu -sENVIRONMENT=web -sFILESYSTEM=0 \
+	    -sEXPORTED_FUNCTIONS=$(EMU_EXPORTS) -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAP16
+
 clean:
 	rm -rf game.o game.map game.dbg $(GAME).nes $(GAME).lbl gen tests/shots
 
-.PHONY: all test run clean
+.PHONY: all test run site clean

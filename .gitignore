@@ -1,6 +1,7 @@
 # Build output (run `make`)
 *.o
 *.nes
+!docs/play/*.nes
 *.map
 *.dbg
 *.lbl
