@@ -27,9 +27,10 @@
     <p class="lede">Drop from orbit in a war machine. Walk a 3D world you can spin with your thumb. Break eight seals, then find out what they were holding shut.</p>
     <p class="actions">
       <a class="btn" href="https://github.com/tonym128/colossus-zero-3d-nes/releases/latest/download/colossus_zero_3d.nes">Download the ROM</a>
+      <a class="btn go" href="#play">Play it here</a>
       <a class="btn ghost" href="#trailer">Watch the trailer</a>
     </p>
-    <p class="small">Free, 2 MB. Plays in Mesen.</p>
+    <p class="small">Free, 2 MB. Play it in your browser, or download it for Mesen.</p>
   </div>
   <p class="hint"><span>Drag to rotate</span> <button type="button" id="spin" aria-pressed="true">Stop spin</button></p>
 </header>
@@ -107,8 +108,8 @@
 </section>
 
 <section id="bosses" class="wrap">
-  <h2 class="pink">Boss select</h2>
-  <p class="intro">Every boss rewrites the rules. You beat the first one by shooting it, the second by plumbing. All nine are on the title menu from the start, so you can skip straight to the fight.</p>
+  <h2 class="pink">Nine colossi</h2>
+  <p class="intro">Every boss rewrites the rules. You beat the first one by shooting it, the second by plumbing.</p>
   <div class="select">
     <ul id="bosslist" aria-label="Choose a boss"></ul>
     <video class="screen loop" id="bossvid" muted loop playsinline preload="none" width="512" height="480"></video>
@@ -149,7 +150,7 @@
   <div>
     <h2>Ten tracks, no mercy</h2>
     <p>Orchestral march, acid techno, skate punk, trance, speed metal, all on the NES sound chip. The boss fights get the loud ones.</p>
-    <p class="small">Recorded from the game’s own Sound Test.</p>
+    <p class="small">Recorded straight from the cartridge.</p>
   </div>
   <ol id="tracks" class="tracks"></ol>
 </section>
@@ -172,16 +173,39 @@
   </div>
 </section>
 
-<section id="play" class="wrap split top">
+<section id="play" class="wrap">
+  <h2>Get in the mech</h2>
+  <div class="emu" id="emu">
+    <div class="tv" id="tv">
+      <canvas class="screen" id="nes" width="256" height="240" aria-label="Colossus Zero 3D, running in your browser"></canvas>
+      <div class="cover" id="cover">
+        <button type="button" class="btn go" id="power">Play in your browser</button>
+        <p class="small" id="emu-msg" aria-live="polite">Loads 2 MB. Sound on.</p>
+      </div>
+    </div>
+    <p class="emu-bar" id="emu-bar" hidden>
+      <button type="button" id="pause">Pause</button>
+      <button type="button" id="reset">Restart</button>
+      <button type="button" id="mute" aria-pressed="false">Sound off</button>
+      <button type="button" id="full">Full screen</button>
+    </p>
+    <div class="pad" id="pad" hidden>
+      <div class="dpad" id="dpad" role="img" aria-label="D-pad"></div>
+      <div class="mid"><button type="button" data-b="4">Select</button><button type="button" data-b="8">Start</button></div>
+      <div class="ab"><button type="button" data-b="2">B</button><button type="button" data-b="1">A</button></div>
+    </div>
+    <p class="small keys"><b>Keyboard</b> arrows or WASD move, X is A, Z is B, Shift is Select, Enter is Start, Esc pauses. <b>Gamepad</b> plug one in and press a button. <b>Phone</b> touch buttons appear under the screen.</p>
+  </div>
+  <div class="split top after">
   <div>
-    <h2>Get in the mech</h2>
+    <h3>Or play it in Mesen</h3>
     <ol class="steps">
       <li><a href="https://github.com/tonym128/colossus-zero-3d-nes/releases/latest/download/colossus_zero_3d.nes">Download the ROM</a>.</li>
       <li>Get <a href="https://www.mesen.ca/">Mesen</a>, a free and accurate NES emulator.</li>
-      <li>Open the ROM and pick New Quest.</li>
+      <li>Open the ROM and press Start.</li>
     </ol>
     <p><a class="btn" href="https://github.com/tonym128/colossus-zero-3d-nes/releases/latest/download/colossus_zero_3d.nes">Download the ROM</a></p>
-    <p class="small">So far it has only been tested with Mesen. Other emulators need full MMC5 support, including ExGrafix. It hasn’t been tried on a real console yet. If you do, <a href="https://github.com/tonym128/colossus-zero-3d-nes/issues">tell us what happened</a>.</p>
+    <p class="small">The browser version runs on <a href="https://github.com/kgabis/agnes">agnes</a>, a small open-source NES emulator, with the MMC5 support this cartridge needs added. The game’s full test run passes on it and on Mesen. Other emulators need full MMC5 support, including ExGrafix. It hasn’t been tried on a real console yet. If you do, <a href="https://github.com/tonym128/colossus-zero-3d-nes/issues">tell us what happened</a>.</p>
   </div>
   <table>
     <caption>Overworld controls</caption>
@@ -196,6 +220,7 @@
     <tr><th scope="row">O2</th><td>60 seconds on foot. Refill in the mech.</td></tr>
     <tr><th scope="row">Pink door</th><td>Boss. Go in on foot.</td></tr>
   </table>
+  </div>
 </section>
 
 </main>
@@ -208,5 +233,6 @@
 <dialog id="zoom"><form method="dialog"><button aria-label="Close screenshot"><img alt=""><span></span></button></form></dialog>
 <noscript><style>.hint,.atlas,.select,.tracks{display:none}</style></noscript>
 <script src="site.js"></script>
+<script src="play/play.js"></script>
 </body>
 </html>

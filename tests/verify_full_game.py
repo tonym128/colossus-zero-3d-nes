@@ -189,7 +189,7 @@ def new_quest():
     r = MesenRunner(ROM)
     r.step(20)
     r.tap("START", 3, 35)
-    r.tap("A", 3, 0)
+    r.tap("START", 3, 0)       # PRESS START -> new quest
     skip_intro(r)
     return r
 
@@ -420,12 +420,18 @@ def verify_parked_mech():
     print("[PASS] Parked mech stands still while Kael walks")
 
 
+def title_shortcut(r, held):
+    """Hidden title shortcut: hold SELECT (Boss Select) or B (Sound Test), press START."""
+    r.hold([held]); r.step(4)
+    r.hold([held, "START"]); r.step(3)
+    r.hold([]); r.step(30)
+
+
 def open_boss_select():
     r = MesenRunner(ROM)
     r.step(20)
     r.tap("START", 3, 60)
-    r.tap("DOWN", 3, 6)
-    r.tap("A", 3, 30)
+    title_shortcut(r, "SELECT")
     assert r.ram("game_state") == 9, f"Expected BOSS SELECT(9), got {r.ram('game_state')}"
     return r
 
@@ -465,7 +471,7 @@ def verify_boss_select():
     # A new quest after a menu fight goes to the overworld as normal
     r = open_boss_select()
     r.tap("A", 3, 30); r.tap("B", 3, 30); r.tap("B", 3, 60)
-    r.tap("A", 3, 0)
+    r.tap("START", 3, 0)
     skip_intro(r)
     assert r.ram("boss_select_mode") == 0 and r.ram("ow_room") == 4 and r.ram("seals_broken") == 0
     r.close()
@@ -902,7 +908,7 @@ def verify_lives_and_air():
     r.tap("A", 3, 40)
     assert r.ram("game_state") == 1, "Game over did not return to the title"
     r.set_ram("seals_broken", 0x0F)
-    r.tap("A", 3, 30); wait_cinematic(r, 1200)
+    r.step(30); r.tap("START", 3, 30); wait_cinematic(r, 1200)
     assert (r.ram("game_state"), r.ram("lives"), r.ram("seals_broken")) == (3, 3, 0)
     r.close()
 
@@ -974,10 +980,11 @@ def main():
     assert r.audio_nonzero > 0, "Expected 2A03 audio active on Title Screen"
     print(f"[PASS] Title Screen rendered & audio active (audio_nz={r.audio_nonzero})")
 
-    # 2. Enter Sound Test (DOWN -> A) -> Browse tracks -> Return to Title (B)
-    r.tap("DOWN", 3, 6)
-    r.tap("DOWN", 3, 6)
-    r.tap("A", 3, 20)
+    # 2. Enter Sound Test (hold B + START) -> Browse tracks -> Return to Title (B)
+    # A plain A or SELECT on the title does nothing: only START starts
+    r.tap("A", 3, 6); r.tap("DOWN", 3, 6); r.tap("SELECT", 3, 6)
+    assert r.ram("game_state") == 1, "Title must wait for START"
+    title_shortcut(r, "B")
     assert r.ram("game_state") == 2, f"Expected STATE_SOUNDTEST(2), got {r.ram('game_state')}"
     r.tap("RIGHT", 3, 15)
     r.tap("A", 3, 20)
@@ -990,7 +997,7 @@ def main():
     assert r.ram("game_state") == 1, f"Expected return to STATE_TITLE(1), got {r.ram('game_state')}"
 
     # 3. Start New Quest -> 3D Overworld (Ashen Hub, Room 4)
-    r.tap("A", 3, 0)
+    r.tap("START", 3, 0)
     verify_intro(r)
     pacify(r)
     assert r.ram("game_state") == 3, f"Expected STATE_OVERWORLD(3), got {r.ram('game_state')}"
@@ -1201,7 +1208,7 @@ def main():
         r2 = MesenRunner(ROM)
         r2.step(20)
         r2.tap("START", 3, 35)   # Skip Intro -> Title (wait pan)
-        r2.tap("A", 3, 0)        # New Quest -> 3D Ashen Hub (Room 4)
+        r2.tap("START", 3, 0)    # New Quest -> 3D Ashen Hub (Room 4)
         skip_intro(r2)
         pacify(r2)
         assert r2.ram("game_state") == 3 and r2.ram("ow3d_active") == 1
@@ -1256,7 +1263,7 @@ def main():
     r3 = MesenRunner(ROM)
     r3.step(20)
     r3.tap("START", 3, 35)
-    r3.tap("A", 3, 0)
+    r3.tap("START", 3, 0)
     skip_intro(r3)
     # Break Seal #1 (Rust Canyon) and walk into Rust Canyon -> Verify Healed Emerald/Gold Palette + Lit Seal #1 in HUD!
     r3.set_ram("seals_broken", 0x01)

@@ -600,37 +600,15 @@ cinema_init_title:
     sta ptr0+1
     jsr ppu_write_str
 
-    ; 3-item Title Start Menu: NEW QUEST (row 21), BOSS SELECT (row 23), SOUND TEST (row 25)
+    ; PRESS START (row 23, centred)
     lda PPUSTATUS
     lda #$22
     sta PPUADDR
-    lda #$AB
+    lda #$EA
     sta PPUADDR
-    lda #<str_menu_new
+    lda #<str_press_start
     sta ptr0
-    lda #>str_menu_new
-    sta ptr0+1
-    jsr ppu_write_str
-
-    lda PPUSTATUS
-    lda #$22
-    sta PPUADDR
-    lda #$EB
-    sta PPUADDR
-    lda #<str_menu_boss
-    sta ptr0
-    lda #>str_menu_boss
-    sta ptr0+1
-    jsr ppu_write_str
-
-    lda PPUSTATUS
-    lda #$23
-    sta PPUADDR
-    lda #$2B
-    sta PPUADDR
-    lda #<str_menu_snd
-    sta ptr0
-    lda #>str_menu_snd
+    lda #>str_press_start
     sta ptr0+1
     jsr ppu_write_str
 
@@ -655,11 +633,8 @@ cinema_init_title:
     jmp ppu_on
 
 str_title_sub:  .byte "NINE SEALS OF VESPERA", 0
-str_menu_new:   .byte "NEW QUEST", 0
-str_menu_boss:  .byte "BOSS SELECT", 0
-str_menu_snd:   .byte "SOUND TEST", 0
+str_press_start: .byte "PRESS START", 0
 str_title_foot: .byte "9 COLOSSI // 10 TRACKS", 0
-title_cur_y:    .byte 167, 183, 199
 
 cinema_tick_title:
     lda cine_pan_y
@@ -670,48 +645,19 @@ cinema_tick_title:
     sta scroll_y
     rts
 @ok:
-    lda #74
-    sta tmp0
-    ldx menu_cursor
-    lda title_cur_y,x
-    sta tmp1
-    lda #$23
-    sta tmp2
-    lda #$02
-    sta tmp3
-    jsr oam_push
-
+    ; START begins a new quest. Hidden shortcuts: hold SELECT for Boss
+    ; Select, or B for the Sound Test, while pressing START.
     lda pad1_new
-    and #(BTN_DOWN | BTN_SELECT)
-    beq @cu
-    inc menu_cursor
-    lda menu_cursor
-    cmp #$03
-    bcc @smv
-    lda #$00
-    sta menu_cursor
-    jmp @smv
-@cu:
-    lda pad1_new
-    and #BTN_UP
-    beq @cf
-    dec menu_cursor
-    bpl @smv
-    lda #$02
-    sta menu_cursor
-@smv:
-    lda #SFX_MOVE
-    jsr call_audio_play_sfx
-@cf:
-    lda pad1_new
-    and #(BTN_START | BTN_A)
+    and #BTN_START
     beq @dn
     lda #SFX_SELECT
     jsr call_audio_play_sfx
-    lda menu_cursor
+    lda pad1
+    and #BTN_SELECT
+    bne @gb
+    lda pad1
+    and #BTN_B
     beq @gn
-    cmp #$01
-    beq @gb
     lda #STATE_SOUNDTEST
     sta game_state
     jmp cinema_init_soundtest
