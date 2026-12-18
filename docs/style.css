@@ -129,7 +129,7 @@ tr:last-child th{color:var(--pink)}
 .tv{position:relative;width:min(768px,100%,calc((100svh - 160px) * 16 / 15))}
 .tv canvas{width:100%;aspect-ratio:16/15}
 .cover{position:absolute;inset:4px;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
-  background:#000 url(../img/shot-drop.webp) center/cover;image-rendering:pixelated}
+  background:#000 url(img/shot-drop.webp) center/cover;image-rendering:pixelated}
 .cover::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55)}
 .cover>*{position:relative;margin:0}
 .cover[hidden]{display:none}
